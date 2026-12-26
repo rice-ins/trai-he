@@ -2,6 +2,7 @@ import type { EventType } from "@clb/shared/domain/event";
 import type { PublicEventDetail } from "@/lib/events";
 import type { PublicProjectDetail } from "@/lib/projects";
 import { CLUBS } from "./clubs";
+import { VOLUNTEER_CALL } from "./volunteer-call";
 
 const i = (vi: string, en: string) => ({ vi, en });
 const img = (n: string) => `/demo/${n}.webp`;
@@ -50,7 +51,7 @@ const EV: E[] = [
   { club: 1, type: "seminar", name: i("Hướng dẫn đọc một bài báo khoa học", "How to read a scientific paper"), cover: "event-science", in: -38, weekday: 6, from: "08:30", to: "10:30", location: "Phòng Lab 2, tầng 3", capacity: 40, taken: 33,
     content: i("Đọc tóm tắt, nhìn hình trước, rồi mới tới phương pháp. Buổi học thực hành trên một bài báo ngắn.", "Read the abstract, look at the figures, then the methods. A hands-on session with a short paper."), summary: "Các bạn thích nhất phần tập đọc biểu đồ trước khi đọc chữ." },
 ];
-export const EVENTS: PublicEventDetail[] = EV.map((e, k) => {
+export const EVENTS: PublicEventDetail[] = [VOLUNTEER_CALL, ...EV.map((e, k) => {
   const d = onWeekday(e.in, e.weekday);
   const past = e.in < 0;
   const full = e.taken >= e.capacity;
@@ -59,4 +60,4 @@ export const EVENTS: PublicEventDetail[] = EV.map((e, k) => {
     location: e.location, audience: e.open ? "public" as const : "members" as const, needs_approval: !!e.approve, banner: img(e.cover), status: past ? "ended" as const : "approved" as const, capacity: e.capacity, left: Math.max(0, e.capacity - e.taken), block: past ? "closed" as const : full ? "full" as const : "" as const,
     content: e.content, summary: e.summary ?? "",
   };
-}).sort((a, b) => b.starts_at.localeCompare(a.starts_at));
+})].sort((a, b) => b.starts_at.localeCompare(a.starts_at));

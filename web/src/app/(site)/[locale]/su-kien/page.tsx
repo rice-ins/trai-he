@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { EVENT_TYPE_LABELS, EVENT_TYPES } from "@clb/shared/domain/event";
 import { getDictionary } from "@/i18n";
 import { isLocale } from "@/i18n/config";
-import { getEvents, isUpcoming } from "@/lib/events";
+import { bySession, getEvents, isUpcoming, upcomingFirst } from "@/lib/events";
 import { pageMeta } from "@/lib/seo";
 import { cn } from "@/lib/utils/cn";
 import { vnDay } from "@/lib/utils/event-time";
@@ -31,8 +31,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/[
   const past = sp.xem === "da-dien-ra";
   const type = EVENT_TYPES.find((x) => x === sp.loai) ?? "";
   const inTime = all.filter((e) => isUpcoming(e) !== past);
-  // sắp diễn ra: gần nhất lên trước (API trả mới nhất trước)
-  const shown = (past ? inTime : [...inTime].reverse()).filter((e) => !type || e.type === type);
+  const shown = (past ? inTime : upcomingFirst(all)).filter((e) => !type || e.type === type);
   const types = EVENT_TYPES.filter((x) => inTime.some((e) => e.type === x));
   const base = `/${locale}/su-kien`;
   const qs = (o: { past?: boolean; type?: string }) => {
@@ -69,7 +68,7 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/[
           </ul>
         )}
         <section aria-label={t.calendar} className="mt-14">
-          <MonthCalendar month={month} events={all.filter((e) => vnDay(e.starts_at).startsWith(month))} locale={locale} t={t} base={base} />
+          <MonthCalendar month={month} events={bySession(all).filter((e) => vnDay(e.starts_at).startsWith(month))} locale={locale} t={t} base={base} />
         </section>
       </Section>
     </main>

@@ -6,7 +6,7 @@ import { getDictionary } from "@/i18n";
 import { isLocale, LOCALES } from "@/i18n/config";
 import { getClubs } from "@/lib/clubs";
 import { getHome, getNews, getPartners, getSponsor } from "@/lib/content/get";
-import { getEvents, isUpcoming } from "@/lib/events";
+import { getEvents, upcomingFirst } from "@/lib/events";
 import { searchLibrary } from "@/lib/library";
 import { getProjects } from "@/lib/projects";
 import { localHref, paragraphs } from "@/lib/utils/text";
@@ -35,7 +35,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   if (!isLocale(locale)) notFound();
   const t = getDictionary(locale);
   const [home, clubs, news, partners, sponsor, projects, events, library] = await Promise.all([getHome(), getClubs(), getNews(), getPartners(), getSponsor(), getProjects(), getEvents(), searchLibrary({ kind: "book" })]);
-  const upcoming = events.filter(isUpcoming).reverse();
+  const upcoming = upcomingFirst(events);
   const to = (path: string) => `/${locale}${path}`;
 
   const banner = home.banners[0];

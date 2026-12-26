@@ -20,7 +20,7 @@ export function SiteFooter({ locale, t, site, sponsor, links, clubs }: { clubs: 
       <Container className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_0.8fr_1.3fr_1fr_1.1fr]">
         <div className="max-w-md">
           <div className="flex items-center gap-2.5">
-            <BrandMark className="rounded-[10px]" />
+            <BrandMark className="size-14 shrink-0" />
             <span className="text-sm font-bold tracking-wide text-coal-900 uppercase">{pick(site.name, locale) || t.brand.name}</span>
           </div>
           <p className="mt-3 text-sm text-coal-700">{t.brand.club}</p>

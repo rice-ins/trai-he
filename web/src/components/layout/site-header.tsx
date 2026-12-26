@@ -21,10 +21,10 @@ export function SiteHeader({ locale, t, site, links }: { locale: Locale; t: Dict
             // eslint-disable-next-line @next/next/no-img-element
             <img src={site.logo} alt="" className="h-9 w-auto shrink-0" />
           ) : (
-            <BrandMark className="shrink-0" />
+            <BrandMark className="size-10 shrink-0 sm:size-11" />
           )}
           <span className="min-w-0 leading-tight">
-            <span className="block truncate text-sm font-bold tracking-wide text-coal-900 uppercase">{pick(site.name, locale) || t.brand.name}</span>
+            <span className="block truncate text-[13px] font-bold text-coal-900 sm:text-sm sm:tracking-wide uppercase">{pick(site.name, locale) || t.brand.name}</span>
             <span className="hidden truncate text-xs text-muted xl:block">{t.brand.club}</span>
           </span>
         </Link>

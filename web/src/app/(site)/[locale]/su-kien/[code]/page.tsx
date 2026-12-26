@@ -4,11 +4,12 @@ import { EVENT_AUDIENCE_LABELS, EVENT_LABELS, EVENT_TYPE_LABELS } from "@clb/sha
 import { t as pick } from "@clb/shared/domain/roles";
 import { getDictionary } from "@/i18n";
 import { isLocale } from "@/i18n/config";
-import { getEvent, mineOrNull, type MyRegistration } from "@/lib/events";
+import { getEvent, isUpcoming, mineOrNull, type MyRegistration } from "@/lib/events";
 import { pageMeta } from "@/lib/seo";
 import { dateTime, range } from "@/lib/utils/event-time";
 import { Container } from "@/components/ui/container";
 import { PageHero } from "@/components/layout/page-hero";
+import { primaryButton } from "@/components/account/form-bits";
 import { RegisterBox } from "@/components/events/register-box";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/su-kien/[code]">) {
@@ -28,12 +29,14 @@ export default async function EventPage({ params }: PageProps<"/[locale]/su-kien
   const t = d.events;
   const card = "rounded-card border border-line bg-white p-6 shadow-soft";
   const rows: [string, React.ReactNode][] = [
-    [t.time, range(e.starts_at, e.ends_at, locale)],
-    [t.venue, e.format === "online" ? t.online : e.location],
-    [t.host, <Link key="club" href={`/${locale}/cau-lac-bo/${e.club.slug}`} className="hover:underline">{pick(e.club.name, locale)}</Link>],
+    ...(e.sessions ? e.sessions.map((s) => [pick(s.name, locale), range(s.starts_at, s.ends_at, locale)] as [string, React.ReactNode]) : [[t.time, range(e.starts_at, e.ends_at, locale)] as [string, React.ReactNode]]),
+    [t.venue, e.format === "online" ? t.online : e.location || t.venueTba],
+    [t.host, e.club.slug ? <Link key="club" href={`/${locale}/cau-lac-bo/${e.club.slug}`} className="hover:underline">{pick(e.club.name, locale)}</Link> : pick(e.club.name, locale)],
     [t.audience, EVENT_AUDIENCE_LABELS[e.audience][locale]],
     ...(e.register_deadline ? [[t.deadline, dateTime(e.register_deadline, locale)] as [string, React.ReactNode]] : []),
-    [t.seats, e.capacity ? `${e.capacity} (${t.seatsLeft.replace("{n}", String(e.left))})` : t.unlimited],
+    // đăng ký qua biểu mẫu ngoài thì web không biết số chỗ
+    ...(e.register_url ? [] : [[t.seats, e.capacity ? `${e.capacity} (${t.seatsLeft.replace("{n}", String(e.left))})` : t.unlimited] as [string, React.ReactNode]]),
+    ...(e.contact ? [[t.contactPerson, <a key="tel" href={`tel:${e.contact.phone.replace(/\D/g, "")}`} className="hover:underline">{pick(e.contact.name, locale)} · {e.contact.phone}</a>] as [string, React.ReactNode]] : []),
   ];
   return (
     <main>
@@ -45,7 +48,10 @@ export default async function EventPage({ params }: PageProps<"/[locale]/su-kien
       <div className="bg-sand">
         <Container className="grid gap-8 py-12 lg:grid-cols-[minmax(0,1fr)_22rem] lg:py-16">
           <div className="space-y-6">
-            {e.banner && (
+            {e.poster ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={e.poster} alt={t.posterAlt.replace("{name}", pick(e.name, locale))} className="w-full rounded-card shadow-soft" />
+            ) : e.banner && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={e.banner} alt="" className="aspect-[16/8] w-full rounded-card object-cover shadow-soft" />
             )}
@@ -72,7 +78,20 @@ export default async function EventPage({ params }: PageProps<"/[locale]/su-kien
             </section>
             <section className={card}>
               <h2 className="mb-4 text-lg font-semibold text-coal-900">{t.registerTitle}</h2>
+              {e.register_url ? (
+                isUpcoming(e) ? (
+                  <>
+                    <a href={e.register_url} target="_blank" rel="noopener noreferrer" className={`${primaryButton} w-full`}>
+                      {t.openForm}
+                    </a>
+                    <p className="mt-3 text-sm text-muted">{t.openFormNote}</p>
+                  </>
+                ) : (
+                  <p className="text-coal-700">{t.block.closed}</p>
+                )
+              ) : (
               <RegisterBox code={e.event_code} locale={locale} t={t} block={e.status === "approved" ? e.block : e.status} audience={e.audience} needsApproval={e.needs_approval} signedIn={!!mine} mine={mine?.status ?? ""} />
+              )}
             </section>
           </aside>
         </Container>
