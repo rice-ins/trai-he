@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BookOpen, FileText, Search, Star } from "lucide-react";
+import { Search, Star } from "lucide-react";
 import { LIBRARY_KIND_LABELS, LIBRARY_KINDS } from "@clb/shared/domain/library";
 import { t as pick } from "@clb/shared/domain/roles";
 import { getDictionary } from "@/i18n";
@@ -9,6 +9,7 @@ import { searchLibrary } from "@/lib/library";
 import { pageMeta } from "@/lib/seo";
 import { Section } from "@/components/ui/section";
 import { PageHero } from "@/components/layout/page-hero";
+import { BookCover } from "@/components/library/book-cover";
 import { inputClass, primaryButton } from "@/components/account/form-bits";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/thu-vien">) {
@@ -92,9 +93,7 @@ export default async function LibraryPage({ params, searchParams }: PageProps<"/
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={i.cover} alt="" loading="lazy" className="h-32 w-22 shrink-0 rounded-lg object-cover" />
                 ) : (
-                  <span aria-hidden className="grid h-32 w-22 shrink-0 place-items-center rounded-lg bg-gold-100 text-gold-700">
-                    {i.kind === "book" ? <BookOpen className="size-7" /> : <FileText className="size-7" />}
-                  </span>
+                  <BookCover title={i.title} author={i.authors.join(", ")} className="h-32 w-22 shrink-0 text-base" />
                 )}
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-gold-600">{i.category ? pick(i.category, locale) : LIBRARY_KIND_LABELS[i.kind][locale]}</p>

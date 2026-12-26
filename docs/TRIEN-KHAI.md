@@ -33,6 +33,10 @@ Dành cho người vận hành kỹ thuật. Chạy trên máy lập trình: xem
 2. Điền biến theo [`web/.env.example`](../web/.env.example): `BACKEND_URL` (địa chỉ API), `WEB_SECRET` (giống API), `REVALIDATE_SECRET` (lệnh seed in ra), `NEXT_PUBLIC_SITE_URL`, `SITE_SLUG=clb`.
 3. Đăng nhập `/admin` → Website → Cài đặt site: điền địa chỉ web và địa chỉ làm mới `https://<tên miền>/api/revalidate`, bấm thử.
 
+### Chỉ đưa web lên trước (chưa có API)
+
+Không điền `BACKEND_URL` thì web tự chạy ở **chế độ xem thử**: hiện nội dung và ảnh minh hoạ, có dải báo ở đầu trang, không cho máy tìm kiếm lưu; đăng ký, đăng nhập và gửi form báo "bản xem thử". Điền `BACKEND_URL` rồi deploy lại là tự chuyển sang dữ liệu thật. Muốn ép bật hoặc tắt: `DEMO_CONTENT=1` hoặc `0`. Nguồn ảnh: [ANH-MINH-HOA.md](ANH-MINH-HOA.md).
+
 ## 4. Nhắc hạn hằng ngày
 
 Hẹn mỗi ngày một lần (vd 7 giờ sáng): `POST https://<API>/api/cron/reminders`, header `x-cron-secret: <CRON_SECRET>`.

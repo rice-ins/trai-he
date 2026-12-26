@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
-import { CONTENT_TAG } from "@/lib/content/load-bundle";
+import { CONTENT_TAG } from "@/lib/public-api";
 
 /**
  * POST /api/revalidate — API gọi sau mỗi lần bấm Lưu.

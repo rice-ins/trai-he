@@ -15,7 +15,7 @@ export type TaskRow = {
   project?: { id: string; name: I18nText; project_code: string } | null; last_comment?: string;
 };
 export type ProjectDetail = Omit<ProjectRow, "tasks_total" | "tasks_done"> & {
-  partner_clubs: ClubRef[]; advisor: Person | null; goals: string; content: string; beneficiaries: string; budget: string; outputs: string;
+  partner_clubs: ClubRef[]; advisor: Person | null; goals: string; content: string; beneficiaries: string; cover: string; budget: string; outputs: string;
   last_comment: string; riva_comment: string; result: string; completed_at: string | null; created_at: string;
   attachments: FileRef[]; team: (Person & { role: "lead" | "member" })[]; tasks: TaskRow[]; progress: number;
   history: { id: string; at: string; action: string; previous_status: string; new_status: string; comment: string; actor: string }[];

@@ -18,6 +18,7 @@ export type Home = {
   stats: { value: number; suffix: string; label: I18nText }[];
   stories: { name: string; club: I18nText; quote: I18nText; photo: string }[];
   joinCta: { title: I18nText; body: I18nText };
+  portfolioImage: string;
 };
 export type About = { mission: I18nText; vision: I18nText; values: { title: I18nText; body: I18nText }[]; structure: { title: I18nText; body: I18nText }[] };
 export type Sponsor = { name: I18nText; logo: string; intro: I18nText; role: I18nText; website: string };
@@ -55,6 +56,7 @@ export async function getHome(): Promise<Home> {
     stats: list<Record<string, unknown>>(h.stats).map((s) => ({ value: Number(s.value) || 0, suffix: str(s.suffix), label: i18n(s.label) })),
     stories: list<Record<string, unknown>>(h.stories).map((s) => ({ name: str(s.name), club: i18n(s.club), quote: i18n(s.quote), photo: str(s.photo) })),
     joinCta: { title: i18n(join.title), body: i18n(join.body) },
+    portfolioImage: str(h.portfolioImage),
   };
 }
 

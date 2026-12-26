@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getDictionary } from "@/i18n";
 import { isLocale } from "@/i18n/config";
 import type { SharedPortfolio } from "@/lib/account/portfolio";
-import { backendUrl } from "@/lib/content/load-bundle";
+import { backendUrl } from "@/lib/public-api";
 import { Container } from "@/components/ui/container";
 import { PortfolioSheet } from "@/components/portfolio/portfolio-sheet";
 

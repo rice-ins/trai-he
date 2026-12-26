@@ -2,7 +2,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { api, attempt } from "@/quan-tri/lib/api";
-import { CONTENT_TAG } from "@/lib/content/load-bundle";
+import { CONTENT_TAG } from "@/lib/public-api";
 
 /** Lưu thông tin 1 CLB (id rỗng = tạo mới). API kiểm tra quyền và dữ liệu; lưu xong trang web hiện bản mới ngay */
 /** Gửi thông báo cho thành viên đang hoạt động của CLB */

@@ -63,6 +63,7 @@ export const clb: Blueprint = {
           body: f.i18n("Nội dung", { multiline: true }),
           image: f.image("Ảnh"),
         }),
+        portfolioImage: f.image("Ảnh khối “Hồ sơ năng lực”"),
         stats: f.list("Con số nổi bật", f.object("Con số", { value: f.number("Giá trị"), suffix: f.text("Hậu tố", { description: "vd +" }), label: f.i18n("Nhãn", { required: true }) })),
         stories: f.list(
           "Câu chuyện thành viên",

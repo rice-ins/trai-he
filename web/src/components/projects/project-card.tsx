@@ -16,7 +16,13 @@ export function ProjectStatusBadge({ status, locale }: { status: ProjectStatus; 
 /** Thẻ dự án trên trang công khai */
 export function ProjectCard({ item, locale }: { item: PublicProject; locale: Locale }) {
   return (
-    <li className="group relative flex flex-col rounded-card border border-line bg-white p-6 shadow-soft transition hover:border-gold-500">
+    <li className="group relative flex flex-col overflow-hidden rounded-card border border-line bg-white p-6 shadow-soft transition hover:shadow-lift">
+      {item.cover && (
+        <div className="-mx-6 -mt-6 mb-5 overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={item.cover} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+        </div>
+      )}
       <div className="flex items-start justify-between gap-3">
         <p className="text-xs font-semibold tracking-[0.12em] text-muted uppercase">{item.club ? pick(item.club.name, locale) : ""}</p>
         <ProjectStatusBadge status={item.status} locale={locale} />

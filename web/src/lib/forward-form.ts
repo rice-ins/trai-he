@@ -1,7 +1,8 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import type { ZodType } from "zod";
-import { backendUrl, siteSlug } from "@/lib/content/load-bundle";
+import { demoMode } from "@/lib/demo/mode";
+import { backendUrl, siteSlug } from "@/lib/public-api";
 
 /**
  * Nhận 1 form công khai, kiểm tra rồi chuyển cho API lưu. API không nhận được thì trả lỗi thật (không báo thành công giả).
@@ -10,6 +11,8 @@ import { backendUrl, siteSlug } from "@/lib/content/load-bundle";
 export async function forwardForm(req: Request, form: string, schema: ZodType) {
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, code: parsed.error.issues[0]?.message ?? "server" }, { status: 400 });
+
+  if (demoMode()) return NextResponse.json({ ok: false, code: "demo" }, { status: 503 });
 
   const ip = req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "";
   try {

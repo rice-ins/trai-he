@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils/cn";
 
 const variants = {
   primary: "bg-gold-500 text-coal-950 hover:bg-gold-400 shadow-[0_8px_20px_-8px_rgb(253_185_19/0.7)]",
-  dark: "bg-coal-900 text-white hover:bg-coal-800",
+  dark: "bg-riva-600 text-white hover:bg-riva-700",
   outline: "border border-coal-900/15 text-coal-900 hover:border-coal-900/40 hover:bg-white",
   ghostLight: "border border-white/25 text-white hover:bg-white/10",
 } as const;

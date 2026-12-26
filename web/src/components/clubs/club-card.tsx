@@ -16,19 +16,25 @@ export function ClubStatus({ club, t }: { club: Club; t: Dictionary }) {
 export function ClubCard({ club, locale, t }: { club: Club; locale: Locale; t: Dictionary }) {
   const summary = pick(club.summary, locale);
   return (
-    <li className="group relative flex h-full flex-col rounded-card border border-line bg-white p-6 shadow-soft transition-shadow hover:shadow-lift">
+    <li className="group relative flex h-full flex-col overflow-hidden rounded-card border border-line bg-white p-6 shadow-soft transition-shadow hover:shadow-lift">
+      {club.cover && (
+        <div className="-mx-6 -mt-6 mb-5 overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={club.cover} alt="" loading="lazy" className="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+        </div>
+      )}
       <div className="flex items-start justify-between gap-3">
         {club.logo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={club.logo} alt="" className="size-12 rounded-xl object-cover" />
         ) : (
-          <span aria-hidden className="grid size-12 place-items-center rounded-xl bg-gold-500 text-sm font-bold text-coal-950">
+          <span aria-hidden className={club.cover ? "sr-only" : "grid size-12 place-items-center rounded-xl bg-gold-500 text-sm font-bold text-coal-950"}>
             {club.club_code.replace(/\D/g, "") || club.club_code.slice(0, 2)}
           </span>
         )}
         <ClubStatus club={club} t={t} />
       </div>
-      <h3 className="mt-5 text-xl font-semibold text-coal-900">
+      <h3 className="mt-3 text-xl font-semibold text-coal-900">
         <Link href={`/${locale}/cau-lac-bo/${club.slug}`} className="after:absolute after:inset-0 after:rounded-card">
           {pick(club.name, locale)}
         </Link>

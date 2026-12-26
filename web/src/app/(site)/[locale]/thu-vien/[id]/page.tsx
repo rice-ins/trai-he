@@ -11,6 +11,7 @@ import { pageMeta } from "@/lib/seo";
 import { Container } from "@/components/ui/container";
 import { PageHero } from "@/components/layout/page-hero";
 import { outlineButton } from "@/components/account/form-bits";
+import { BookCover } from "@/components/library/book-cover";
 import { BorrowBox, ReviewForm } from "@/components/library/library-actions";
 
 type Mine = { loan: { status: string; due_date: string } | null; review: { rating: number; body: string; status: string } | null; member: boolean; file_url: string };
@@ -90,9 +91,11 @@ export default async function LibraryItemPage({ params }: PageProps<"/[locale]/t
           </div>
           <aside className="space-y-6">
             <section className={card}>
-              {i.cover && (
+              {i.cover ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={i.cover} alt="" className="mx-auto mb-5 max-h-72 rounded-lg shadow-soft" />
+              ) : (
+                <BookCover title={i.title} author={i.authors.join(", ")} className="mx-auto mb-6 h-64 w-44 text-2xl" />
               )}
               <dl className="space-y-3 text-sm">
                 {rows.filter(([, v]) => v !== "").map(([k, v]) => (

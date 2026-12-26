@@ -156,6 +156,7 @@ export const ClubSchema = new Schema(
     slug: { type: String, required: true, unique: true, match: /^[a-z0-9-]+$/ },
     name: i18n,
     logo: str,
+    cover: str, // ảnh bìa
     summary: i18n, // mô tả ngắn
     description: i18n, // giới thiệu chi tiết
     goals: i18n, // mục tiêu hoạt động
@@ -308,6 +309,7 @@ export const ProjectSchema = new Schema(
     end_date: day,
     budget: str, // chỉ lưu thông tin
     outputs: str, // chỉ tiêu đầu ra
+    cover: str, // ảnh bìa trên trang công khai
     attachments,
     visibility: { type: String, enum: VISIBILITIES, default: "internal" },
     /** "Có cần RIVA xem xét hay không" (SRS 3.8) */

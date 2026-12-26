@@ -3,7 +3,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { api, attempt } from "@/quan-tri/lib/api";
-import { CONTENT_TAG } from "@/lib/content/load-bundle";
+import { CONTENT_TAG } from "@/lib/public-api";
 
 const e = encodeURIComponent;
 /** Dự án công khai hiện trên trang web → làm mới cả trang công khai */

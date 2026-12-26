@@ -4,6 +4,8 @@ import { ROLE_LABELS, t as pick } from "@clb/shared/domain/roles";
 import { getDictionary } from "@/i18n";
 import { isLocale } from "@/i18n/config";
 import { getClubBoard, getClubs } from "@/lib/clubs";
+import { getEvents, isUpcoming } from "@/lib/events";
+import { EventCard } from "@/components/events/event-card";
 import { getProjects } from "@/lib/projects";
 import { ProjectCard } from "@/components/projects/project-card";
 import { pageMeta } from "@/lib/seo";
@@ -43,12 +45,14 @@ export default async function ClubPage({ params }: PageProps<"/[locale]/cau-lac-
   const schedule = pick(club.schedule, locale);
   const location = pick(club.location, locale);
   const others = clubs.filter((c) => c.id !== club.id).slice(0, 3);
-  const [board, projects] = await Promise.all([getClubBoard(club.slug), getProjects(club.slug)]);
+  const [board, projects, events] = await Promise.all([getClubBoard(club.slug), getProjects(club.slug), getEvents(club.slug)]);
+  const upcoming = events.filter(isUpcoming).reverse().slice(0, 3);
   const open = club.status === "active" && club.recruiting;
 
   return (
     <main>
       <PageHero
+        image={club.cover || undefined}
         title={name}
         lead={pick(club.summary, locale) || undefined}
         crumbLabel={t.nav.breadcrumb}
@@ -136,6 +140,17 @@ export default async function ClubPage({ params }: PageProps<"/[locale]/cau-lac-
           </div>
         </aside>
       </Container>
+
+      {upcoming.length > 0 && (
+        <Section tone="sand">
+          <SectionHeading title={t.events.featured} />
+          <ul className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {upcoming.map((e) => (
+              <EventCard key={e.event_code} item={e} locale={locale} t={t.events} />
+            ))}
+          </ul>
+        </Section>
+      )}
 
       {projects.length > 0 && (
         <Section>

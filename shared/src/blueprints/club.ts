@@ -17,6 +17,7 @@ export const CLUB_FIELDS: Fields = {
   slug: f.text("Mã trong đường dẫn", { required: true, pattern: { regex: "^[a-z0-9-]+$", message: "Mã trong đường dẫn: chỉ gồm chữ thường không dấu, số và dấu gạch ngang" }, description: "vd nghien-cuu-khoa-hoc → /cau-lac-bo/nghien-cuu-khoa-hoc" }),
   name: f.i18n("Tên câu lạc bộ", { required: true }),
   logo: f.image("Logo / ảnh đại diện"),
+  cover: f.image("Ảnh bìa", "Ảnh ngang, hiện ở thẻ câu lạc bộ và đầu trang. Chỉ dùng ảnh đã được phép sử dụng"),
   summary: f.i18n("Mô tả ngắn", { multiline: true, description: "1–2 câu, hiện trên thẻ CLB" }),
   description: f.i18n("Giới thiệu chi tiết", { multiline: true }),
   goals: f.i18n("Mục tiêu hoạt động", { multiline: true, description: "Mỗi dòng 1 ý" }),

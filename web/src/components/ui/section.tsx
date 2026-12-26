@@ -5,6 +5,7 @@ const tones = {
   paper: "bg-paper",
   sand: "bg-sand",
   brand: "bg-gold-500 text-coal-950", // khối nổi bật nền vàng
+  riva: "bg-riva-600 text-white", // khối nổi bật nền xanh
 } as const;
 
 type Props = {
