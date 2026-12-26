@@ -1,0 +1,39 @@
+{
+  "name": "@clb/api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "nest start --watch",
+    "build": "nest build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "start": "node dist/main.js",
+    "seed": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/seed.mjs",
+    "test": "nest build && node scripts/test-clb.mjs",
+    "dev:db": "node scripts/dev-db.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1191.0",
+    "@clb/shared": "*",
+    "@nestjs/common": "^11.2.12",
+    "@nestjs/core": "^11.2.12",
+    "@nestjs/mongoose": "^11.0.4",
+    "@nestjs/platform-express": "^11.2.12",
+    "bcryptjs": "^3.0.3",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^8.24.12",
+    "nodemailer": "^10.6.4",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.24",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^22",
+    "@types/nodemailer": "^8.0.2",
+    "typescript": "^5",
+    "mongodb-memory-server": "^10"
+  }
+}

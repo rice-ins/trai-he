@@ -1,0 +1,24 @@
+{
+  "name": "light-up-your-talent-future",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "api",
+    "web"
+  ],
+  "scripts": {
+    "build:shared": "npm run build -w shared",
+    "dev:shared": "npm run dev -w shared",
+    "dev:api": "npm run build:shared && npm run dev -w api",
+    "dev:web": "npm run build:shared && npm run dev -w web",
+    "build": "npm run build:shared && npm run build -w api && npm run build -w web",
+    "typecheck": "npm run build:shared && npm run typecheck -w api && npm run typecheck -w web",
+    "seed": "npm run seed -w api --",
+    "dev:db": "npm run dev:db -w api",
+    "test": "npm run build:shared && npm test -w api"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

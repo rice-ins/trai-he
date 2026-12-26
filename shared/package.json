@@ -1,0 +1,17 @@
+{
+  "name": "@clb/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Code dùng chung của web và api: blueprint nội dung, vai trò, nhãn, máy trạng thái",
+  "exports": {
+    "./blueprints": { "types": "./dist/blueprints/index.d.ts", "default": "./dist/blueprints/index.js" },
+    "./blueprints/*": { "types": "./dist/blueprints/*.d.ts", "default": "./dist/blueprints/*.js" },
+    "./domain/*": { "types": "./dist/domain/*.d.ts", "default": "./dist/domain/*.js" }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput"
+  },
+  "dependencies": { "zod": "^4.6.7" },
+  "devDependencies": { "typescript": "^5" }
+}

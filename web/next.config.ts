@@ -1,0 +1,25 @@
+import type { NextConfig } from "next";
+
+const backend = (process.env.BACKEND_URL || "http://localhost:4000").replace(/\/$/, "");
+
+const nextConfig: NextConfig = {
+  // code dùng chung web ↔ api (../shared) được build sẵn ra JS; Next chỉ cần đóng gói lại
+  transpilePackages: ["@clb/shared"],
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "**" }],
+  },
+  /**
+   * Chuyển tiếp sang API NestJS (../api) để mọi thứ nằm chung 1 địa chỉ.
+   * Chỉ các đường dẫn trình duyệt gọi thẳng; còn lại server của web gọi API (src/quan-tri/lib/api.ts).
+   * - /api/sites/:site/media  trang quản trị tải ảnh lên (kèm cookie đăng nhập)
+   * - /files/*                ảnh nội dung web, tệp riêng tư (link có hạn)
+   */
+  async rewrites() {
+    return [
+      { source: "/api/sites/:site/media", destination: `${backend}/api/sites/:site/media` },
+      { source: "/files/:path*", destination: `${backend}/files/:path*` },
+    ];
+  },
+};
+
+export default nextConfig;

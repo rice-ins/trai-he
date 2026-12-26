@@ -1,0 +1,47 @@
+/*
+ * DESIGN TOKENS — một nguồn duy nhất cho cả website công khai (globals.css) và khu quản trị (quan-tri.css).
+ * Thương hiệu Light Up Your Talent Future (SRS phụ lục): Navy #173957 · Golden #E9BB55 · Light Grey #F4F6F8.
+ * - coal: thang xanh navy trung tính cho chữ và nền tối (coal-900 = Navy thương hiệu)
+ * - gold: vàng thương hiệu cho nút, điểm nhấn (gold-500 = Golden) — 600/700 đậm hơn để làm chữ trên nền trắng
+ * - brand: tên cũ khu quản trị dùng cho màu nhấn = thang gold
+ * - paper: nền trắng · sand: Light Grey · line: đường kẻ, viền
+ */
+@theme {
+  --color-coal-950: #0d2236;
+  --color-coal-900: #173957;
+  --color-coal-800: #21496c;
+  --color-coal-700: #3a5670;
+  --color-coal-500: #5f7386;
+  --color-coal-300: #b1bdc9;
+  --color-coal-100: #e9edf1;
+
+  --color-gold-700: #6b4f12;
+  --color-gold-600: #8a6718;
+  --color-gold-500: #e9bb55;
+  --color-gold-400: #f0cc7a;
+  --color-gold-100: #fbf1d8;
+  --color-gold-50: #fdf8ea;
+
+  --color-brand-600: var(--color-gold-600);
+  --color-brand-500: var(--color-gold-500);
+  --color-brand-400: var(--color-gold-400);
+  --color-brand-100: var(--color-gold-100);
+  --color-brand-50: var(--color-gold-50);
+
+  --color-paper: #ffffff;
+  --color-sand: #f4f6f8;
+  --color-line: #dde3e9;
+  --color-ink: #173957;
+  --color-muted: #5f7386;
+
+  --font-sans: var(--font-bvp), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 1.25rem;
+  --shadow-soft: 0 1px 2px rgb(23 57 87 / 0.05), 0 8px 24px -8px rgb(23 57 87 / 0.14);
+  --shadow-lift: 0 2px 4px rgb(23 57 87 / 0.06), 0 20px 40px -12px rgb(23 57 87 / 0.25);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+@theme inline {
+  --font-display: var(--font-display-face), Georgia, serif;
+}
