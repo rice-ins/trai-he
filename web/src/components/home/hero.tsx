@@ -3,7 +3,7 @@ import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
 import { t as pick } from "@clb/shared/domain/roles";
 import type { Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
-import type { PublicEvent } from "@/lib/events";
+import { nextSession, type PublicEvent } from "@/lib/events";
 import { dateTime, vnDay } from "@/lib/utils/event-time";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -13,7 +13,8 @@ type Props = { locale: Locale; t: Dictionary; image: string; title: string; subt
 /** Đầu trang chủ: ảnh lớn phủ sáng, thông điệp bên trái, thẻ sự kiện gần nhất bên phải (không có sự kiện thì chỉ còn thông điệp) */
 export function Hero({ locale, t, image, title, subtitle, cta, events }: Props) {
   const [next, ...others] = events;
-  const days = next ? Math.round((Date.parse(vnDay(next.starts_at)) - Date.parse(vnDay(new Date()))) / 86400_000) : 0;
+  const start = next ? nextSession(next).starts_at : "";
+  const days = next ? Math.round((Date.parse(vnDay(start)) - Date.parse(vnDay(new Date()))) / 86400_000) : 0;
   const to = (e: PublicEvent) => `/${locale}/su-kien/${e.event_code.toLowerCase()}`;
   return (
     <section className="relative isolate overflow-hidden bg-gradient-to-br from-hero-from to-hero-to">
@@ -57,15 +58,15 @@ export function Hero({ locale, t, image, title, subtitle, cta, events }: Props) 
                 )}
                 <div className="p-6 pb-4">
                   <p className="flex items-center justify-between gap-3 text-xs font-semibold">
-                    <span className="rounded-full bg-riva-600 px-3 py-1 text-white">{t.home.nextEvent}</span>
+                    <span className="rounded-full bg-riva-600 px-3 py-1 text-white">{next.featured ? t.events.pinned : t.home.nextEvent}</span>
                     <span className="rounded-full bg-gold-100 px-3 py-1 text-gold-700">{days > 0 ? t.home.daysLeft.replace("{n}", String(days)) : t.home.today}</span>
                   </p>
                   <h2 className="mt-4 text-xl leading-snug font-semibold text-coal-900 group-hover:underline">{pick(next.name, locale)}</h2>
                   <p className="mt-3 flex gap-2 text-sm text-coal-700">
-                    <CalendarDays className="mt-0.5 size-4 shrink-0 text-riva-600" aria-hidden /> {dateTime(next.starts_at, locale)}
+                    <CalendarDays className="mt-0.5 size-4 shrink-0 text-riva-600" aria-hidden /> {dateTime(start, locale)}
                   </p>
                   <p className="mt-1.5 flex gap-2 text-sm text-coal-700">
-                    <MapPin className="mt-0.5 size-4 shrink-0 text-riva-600" aria-hidden /> {next.format === "online" ? t.events.online : next.location}
+                    <MapPin className="mt-0.5 size-4 shrink-0 text-riva-600" aria-hidden /> {next.format === "online" ? t.events.online : next.location || t.events.venueTba}
                   </p>
                 </div>
               </Link>
