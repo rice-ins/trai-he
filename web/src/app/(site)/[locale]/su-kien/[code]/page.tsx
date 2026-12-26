@@ -4,7 +4,7 @@ import { EVENT_AUDIENCE_LABELS, EVENT_LABELS, EVENT_TYPE_LABELS } from "@clb/sha
 import { t as pick } from "@clb/shared/domain/roles";
 import { getDictionary } from "@/i18n";
 import { isLocale } from "@/i18n/config";
-import { getEvent, isUpcoming, mineOrNull, type MyRegistration } from "@/lib/events";
+import { getEvent, imageOf, isUpcoming, mineOrNull, type MyRegistration } from "@/lib/events";
 import { pageMeta } from "@/lib/seo";
 import { dateTime, range } from "@/lib/utils/event-time";
 import { Container } from "@/components/ui/container";
@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/su-kien/
   const { locale, code } = await params;
   if (!isLocale(locale)) return {};
   const e = await getEvent(code);
-  return e ? pageMeta(locale, `/su-kien/${code}`, pick(e.name, locale), pick(e.content, locale).slice(0, 160), e.banner || undefined) : {};
+  return e ? pageMeta(locale, `/su-kien/${code}`, pick(e.name, locale), pick(e.content, locale).slice(0, 160), imageOf(e.banner, locale) || undefined) : {};
 }
 
 /** Chi tiết sự kiện (UI08): thông tin + đăng ký */
@@ -27,6 +27,8 @@ export default async function EventPage({ params }: PageProps<"/[locale]/su-kien
   if (!e) notFound();
   const d = getDictionary(locale);
   const t = d.events;
+  const poster = imageOf(e.poster, locale);
+  const banner = imageOf(e.banner, locale);
   const card = "rounded-card border border-line bg-white p-6 shadow-soft";
   const rows: [string, React.ReactNode][] = [
     ...(e.sessions ? e.sessions.map((s) => [pick(s.name, locale), range(s.starts_at, s.ends_at, locale)] as [string, React.ReactNode]) : [[t.time, range(e.starts_at, e.ends_at, locale)] as [string, React.ReactNode]]),
@@ -48,12 +50,12 @@ export default async function EventPage({ params }: PageProps<"/[locale]/su-kien
       <div className="bg-sand">
         <Container className="grid gap-8 py-12 lg:grid-cols-[minmax(0,1fr)_22rem] lg:py-16">
           <div className="space-y-6">
-            {e.poster ? (
+            {poster ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={e.poster} alt={t.posterAlt.replace("{name}", pick(e.name, locale))} className="w-full rounded-card shadow-soft" />
-            ) : e.banner && (
+              <img src={poster} alt={t.posterAlt.replace("{name}", pick(e.name, locale))} className="w-full rounded-card shadow-soft" />
+            ) : banner && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={e.banner} alt="" className="aspect-[16/8] w-full rounded-card object-cover shadow-soft" />
+              <img src={banner} alt="" className="aspect-[16/8] w-full rounded-card object-cover shadow-soft" />
             )}
             <section className={card}>
               <p className="leading-relaxed whitespace-pre-line text-coal-700">{pick(e.content, locale)}</p>
