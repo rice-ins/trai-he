@@ -48,3 +48,6 @@ export function clientIp(req: Request, trusted = false) {
   const sent = String(req.headers["x-client-ip"] ?? "").trim();
   return (fromWeb && sent) || req.ip || req.socket.remoteAddress || "unknown";
 }
+
+/** "2027-01-20" → "20/01/2027" (chữ tiếng Việt trong thông báo, email) */
+export const dmy = (d: string | null | undefined) => (d ? d.split("-").reverse().join("/") : "");

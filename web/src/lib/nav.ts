@@ -13,6 +13,7 @@ export function mainNav(site: SiteInfo, locale: Locale, d: Dictionary): NavLink[
     { href: href("/", locale), label: d.nav.home },
     { href: href("/gioi-thieu", locale), label: d.nav.about },
     { href: href("/cau-lac-bo", locale), label: d.nav.clubs },
+    { href: href("/du-an", locale), label: d.nav.projects },
     { href: href("/tin-tuc", locale), label: d.nav.news },
     { href: href("/doi-tac", locale), label: d.nav.partners },
     { href: href("/lien-he", locale), label: d.nav.contact },

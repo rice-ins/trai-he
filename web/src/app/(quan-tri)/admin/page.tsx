@@ -1,16 +1,19 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, ExternalLink, Globe, History, Shapes, ShieldCheck, Users, type LucideIcon } from "lucide-react";
+import { ArrowRight, BadgeCheck, ExternalLink, FolderKanban, Globe, History, ListChecks, Shapes, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 import { apiMaybe } from "@/quan-tri/lib/api";
 import { getShellNav, managesMembers } from "@/quan-tri/lib/shell-nav";
 import { getMySites, requireUser } from "@/quan-tri/lib/data/session";
 
 export const metadata = { title: "Trang chủ" };
 
-type Dashboard = { all: boolean; total_members: number; active_members: number; new_members: number; pending: number; by_club: { id: string; name: string; club_code: string; active: number; pending: number }[] };
+type Dashboard = { members: boolean; projects: { running: number; overdue: number; board_review: number; riva_pending: number; reporting: number }; all: boolean; total_members: number; active_members: number; new_members: number; pending: number; by_club: { id: string; name: string; club_code: string; active: number; pending: number }[] };
 const CARDS: Record<string, { icon: LucideIcon; text: string }> = {
   "/admin/thanh-vien": { icon: Users, text: "Tìm, lọc, duyệt yêu cầu tham gia, xuất Excel" },
   "/admin/cau-lac-bo": { icon: Shapes, text: "Thông tin từng CLB, mở / đóng đợt tuyển, tạm dừng" },
+  "/admin/du-an": { icon: FolderKanban, text: "Đề xuất, xem xét, triển khai, báo cáo và nghiệm thu" },
+  "/admin/nhiem-vu": { icon: ListChecks, text: "Giao việc, theo dõi hạn, xác nhận sản phẩm" },
+  "/admin/du-an?riva=pending": { icon: BadgeCheck, text: "Dự án và kế hoạch được gửi RIVA xem xét" },
   "/admin/phan-quyen": { icon: ShieldCheck, text: "Ban chủ nhiệm, cố vấn, vai trò toàn hệ thống" },
   "/admin/nhat-ky": { icon: History, text: "Đăng nhập, phê duyệt, thay đổi quyền" },
 };
@@ -20,7 +23,9 @@ export default async function AdminHome() {
   const [{ user }, nav, sites] = await Promise.all([requireUser(), getShellNav(), getMySites()]);
   // tài khoản thành viên (không có vai trò quản trị, không sửa nội dung web) → khu thành viên
   if (!user.staff && sites.length === 0) redirect("/vi/tai-khoan");
-  const stats = managesMembers(user) ? await apiMaybe<Dashboard>("/api/admin/dashboard") : null;
+  const all = user.staff ? await apiMaybe<Dashboard>("/api/admin/dashboard") : null;
+  const stats = all?.members && managesMembers(user) ? all : null;
+  const pj = all?.projects;
   const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: "Asia/Ho_Chi_Minh" }).format(new Date()));
   const greeting = hour < 11 ? "Chào buổi sáng" : hour < 14 ? "Chào buổi trưa" : hour < 18 ? "Chào buổi chiều" : "Chào buổi tối";
   const items = nav.modules.flatMap((m) => m.items);
@@ -61,8 +66,21 @@ export default async function AdminHome() {
         </section>
       )}
 
+      {pj && (
+        <section className="space-y-3">
+          <h2 className="font-semibold text-coal-900">Dự án và kế hoạch</h2>
+          <dl className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+            <Stat label="Đang triển khai" value={pj.running} href="/admin/du-an?trang-thai=running" />
+            <Stat label="Quá hạn" value={pj.overdue} href={pj.overdue ? "/admin/du-an?qua-han=1" : undefined} highlight={pj.overdue > 0} />
+            <Stat label="Chờ Ban điều hành xem xét" value={pj.board_review} href={pj.board_review ? "/admin/du-an?trang-thai=board_review" : undefined} highlight={pj.board_review > 0 && !!user.cms} />
+            <Stat label="Chờ RIVA xem xét" value={pj.riva_pending} href={pj.riva_pending ? "/admin/du-an?riva=pending" : undefined} />
+            <Stat label="Chờ nghiệm thu" value={pj.reporting} href={pj.reporting ? "/admin/du-an?trang-thai=reporting" : undefined} />
+          </dl>
+        </section>
+      )}
+
       {items.length > 0 && (
-        <Module title="Việc cần làm" description="Dự án, nhiệm vụ, sự kiện, hồ sơ năng lực sẽ có ở đây khi các phần đó được mở.">
+        <Module title="Việc cần làm" description="Sự kiện, thư viện và hồ sơ năng lực sẽ có ở đây khi các phần đó được mở.">
           {items.filter((i) => CARDS[i.href]).map((i) => (
             <Card key={i.href} href={i.href} icon={CARDS[i.href].icon} title={i.label} text={CARDS[i.href].text} />
           ))}

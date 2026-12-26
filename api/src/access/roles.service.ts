@@ -48,6 +48,42 @@ export class RolesService {
     return [...new Map(rows.map((r) => [String(r.user_id), r.user_id])).values()];
   }
 
+  /** Mọi vai trò của 1 người (đọc 1 lần rồi tự xét, tránh hỏi DB nhiều lượt) */
+  async of(userId: string) {
+    const rows = await this.assignments.find({ user_id: new Types.ObjectId(userId) }, { role: 1, scope: 1, scope_id: 1 }).lean();
+    const global = (r: GlobalRole) => rows.some((x) => x.scope === "global" && x.role === r);
+    const inClub = (roles: readonly string[]) => rows.filter((x) => x.scope === "club" && roles.includes(x.role) && x.scope_id).map((x) => x.scope_id!);
+    return {
+      board: global("super_admin") || global("board"),
+      riva: global("riva_rep"),
+      /** CLB mình là chủ nhiệm / phó chủ nhiệm */
+      managed: inClub(CLUB_MANAGERS),
+      /** CLB mình làm cố vấn */
+      advised: inClub(["advisor"]),
+      /** CLB mình là thành viên đang hoạt động */
+      memberOf: inClub(["member"]),
+    };
+  }
+
+  /** Người giữ 1 vai trò toàn hệ thống */
+  async usersWithGlobal(roles: readonly GlobalRole[]): Promise<Types.ObjectId[]> {
+    const rows = await this.assignments.find({ scope: "global", role: { $in: roles } }, { user_id: 1 }).lean();
+    return [...new Map(rows.map((r) => [String(r.user_id), r.user_id])).values()];
+  }
+
+  /** Chủ nhiệm, phó chủ nhiệm của 1 CLB */
+  async managersOf(clubId: Types.ObjectId): Promise<Types.ObjectId[]> {
+    const rows = await this.assignments.find({ scope: "club", scope_id: clubId, role: { $in: CLUB_MANAGERS } }, { user_id: 1 }).lean();
+    return rows.map((r) => r.user_id);
+  }
+
+  /** Gán / gỡ vai trò theo phạm vi (vd trưởng dự án của 1 dự án) */
+  async setScoped(userId: Types.ObjectId, role: string, scope: "club" | "project", scopeId: Types.ObjectId, on: boolean) {
+    const key = { user_id: userId, role, scope_id: scopeId };
+    if (on) await this.assignments.updateOne(key, { $setOnInsert: { scope, granted_by: null, created_at: new Date() } }, { upsert: true });
+    else await this.assignments.deleteOne(key);
+  }
+
   /** Gán / gỡ vai trò "member" của 1 CLB theo trạng thái tham gia */
   async syncMember(userId: Types.ObjectId, clubId: Types.ObjectId, active: boolean) {
     const key = { user_id: userId, role: "member", scope_id: clubId };

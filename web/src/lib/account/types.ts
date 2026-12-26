@@ -23,3 +23,13 @@ export type Me = {
   unread: number;
   notifications: Notice[];
 };
+
+export type MyProject = {
+  id: string; project_code: string; name: I18nText; club: I18nText | null; lead: string; start_date: string; end_date: string; status: import("@clb/shared/domain/project").ProjectStatus;
+  overdue: boolean; goals: string; role: "lead" | "member"; my_tasks: number; my_done: number; public: boolean;
+};
+export type MyTask = {
+  id: string; title: string; project: { id: string; name: I18nText; project_code: string } | null; assigner: { name: string } | null; due_date: string; priority: string;
+  status: import("@clb/shared/domain/project").TaskStatus; display_status: import("@clb/shared/domain/project").TaskStatus | "overdue"; progress: number; last_comment: string;
+};
+export type MyTaskDetail = MyTask & { description: string; result: string; attachments: { file_id: string; name: string; url: string }[]; result_files: { file_id: string; name: string; url: string }[]; actions: string[]; can: { update: boolean } };

@@ -24,6 +24,8 @@ npm run dev:api                        # cửa sổ 2: API ở http://localhost:
 npm run dev:web                        # cửa sổ 3: web ở http://localhost:3000
 ```
 
+Muốn thử nhiều vai trò: `node --env-file=.env.local scripts/dev-people.mjs` (chạy trong `api/`) tạo tài khoản mẫu chủ nhiệm, trưởng dự án, thành viên, Đại diện RIVA. Chỉ chạy được với MongoDB trên máy.
+
 Sửa code trong `shared/` thì chạy thêm `npm run dev:shared` để tự build lại.
 
 ## Kiểm tra trước khi mở PR
@@ -38,14 +40,16 @@ npm run build
 
 - `web/` → Vercel (Root Directory: `web`).
 - `api/` → Render (build: `npm install && npm run build:shared && npm run build -w api`, start: `npm start -w api`). Đặt `TRUST_PROXY=1`.
-- MongoDB Atlas, file trên Cloudflare R2, email qua Resend. Tên biến môi trường: `api/.env.example`, `web/.env.example`.
+- MongoDB Atlas, file trên Cloudflare R2, email qua Resend. 
+- Nhắc hạn nhiệm vụ: đặt `CRON_SECRET` ở API và hẹn một dịch vụ bên ngoài mỗi ngày gọi `POST <API>/api/cron/reminders` kèm header `x-cron-secret`.
+- Tên biến môi trường: `api/.env.example`, `web/.env.example`.
 
 ## Tiến độ theo đợt
 
 - [x] Đợt 0: khung dự án, đăng nhập, phân quyền nền, CMS song ngữ, 6 CLB, trang chủ khung
 - [x] Đợt 1: website công khai (giới thiệu, CLB, tin tức, đối tác & bảo trợ, liên hệ), quản trị thông tin CLB
 - [x] Đợt 2: đăng ký thành viên, xác thực email, duyệt tham gia CLB, thông báo, quản lý thành viên, phân quyền, nhật ký
-- [ ] Đợt 3: quản trị CLB, dự án, nhiệm vụ, quy trình RIVA xem xét
+- [x] Đợt 3: quản trị CLB theo chủ nhiệm, dự án, kế hoạch, nhiệm vụ, quy trình RIVA xem xét, nhắc hạn
 - [ ] Đợt 4: sự kiện (sức chứa, QR điểm danh), thư viện mở
 - [ ] Đợt 5: hồ sơ năng lực, minh chứng, phân hệ RIVA, báo cáo
 - [ ] Đợt 6: hoàn thiện, kiểm thử TC01–TC15, tài liệu bàn giao

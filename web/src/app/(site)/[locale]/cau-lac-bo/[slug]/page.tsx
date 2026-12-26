@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
 import { CalendarDays, MapPin } from "lucide-react";
-import { t as pick } from "@clb/shared/domain/roles";
+import { ROLE_LABELS, t as pick } from "@clb/shared/domain/roles";
 import { getDictionary } from "@/i18n";
 import { isLocale } from "@/i18n/config";
-import { getClubs } from "@/lib/clubs";
+import { getClubBoard, getClubs } from "@/lib/clubs";
+import { getProjects } from "@/lib/projects";
+import { ProjectCard } from "@/components/projects/project-card";
 import { pageMeta } from "@/lib/seo";
 import { lines, paragraphs } from "@/lib/utils/text";
 import { Button } from "@/components/ui/button";
@@ -41,6 +43,7 @@ export default async function ClubPage({ params }: PageProps<"/[locale]/cau-lac-
   const schedule = pick(club.schedule, locale);
   const location = pick(club.location, locale);
   const others = clubs.filter((c) => c.id !== club.id).slice(0, 3);
+  const [board, projects] = await Promise.all([getClubBoard(club.slug), getProjects(club.slug)]);
   const open = club.status === "active" && club.recruiting;
 
   return (
@@ -109,6 +112,19 @@ export default async function ClubPage({ params }: PageProps<"/[locale]/cau-lac-
               )}
             </dl>
           )}
+          {board.length > 0 && (
+            <div className="rounded-card border border-line bg-white p-6 shadow-soft">
+              <h2 className="font-semibold text-coal-900">{t.clubs.board}</h2>
+              <ul className="mt-3 space-y-2 text-sm">
+                {board.map((b) => (
+                  <li key={b.role + b.name} className="flex items-center justify-between gap-3">
+                    <span className="text-coal-800">{b.name}</span>
+                    <span className="text-xs text-muted">{ROLE_LABELS[b.role][locale]}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="rounded-card bg-coal-900 p-6 text-white">
             <h2 className="text-xl font-semibold">{t.clubs.howToJoin}</h2>
             <p className="mt-2 text-sm leading-relaxed text-coal-100">{club.status === "paused" ? t.clubs.pausedNote : open ? t.clubs.howToJoinBody : t.clubs.notRecruiting}</p>
@@ -120,6 +136,17 @@ export default async function ClubPage({ params }: PageProps<"/[locale]/cau-lac-
           </div>
         </aside>
       </Container>
+
+      {projects.length > 0 && (
+        <Section>
+          <SectionHeading title={t.clubs.projects} />
+          <ul className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {projects.slice(0, 6).map((p) => (
+              <ProjectCard key={p.project_code} item={p} locale={locale} />
+            ))}
+          </ul>
+        </Section>
+      )}
 
       {others.length > 0 && (
         <Section tone="sand" className="py-16 md:py-20">

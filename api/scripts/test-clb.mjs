@@ -4,6 +4,7 @@ import { spawn, spawnSync } from "node:child_process";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import { MongoMemoryServer } from "mongodb-memory-server";
+import { testDot3 } from "./test-dot3.mjs";
 
 const PORT = 4111;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -12,7 +13,7 @@ const ADMIN = { email: "admin@x.vn", password: "matkhau123" };
 
 const mongod = await MongoMemoryServer.create();
 const MONGODB_URI = mongod.getUri("clb_test");
-const env = { ...process.env, MONGODB_URI, API_PORT: String(PORT), JWT_SECRET: "test-secret", APP_URL: APP, WEB_SECRET: "web-secret", TRUST_PROXY: "0", SMTP_HOST: "", RESEND_API_KEY: "", BREVO_API_KEY: "", R2_BUCKET: "" };
+const env = { ...process.env, MONGODB_URI, API_PORT: String(PORT), JWT_SECRET: "test-secret", APP_URL: APP, WEB_SECRET: "web-secret", CRON_SECRET: "cron-secret", TRUST_PROXY: "0", SMTP_HOST: "", RESEND_API_KEY: "", BREVO_API_KEY: "", R2_BUCKET: "" };
 
 // ---------------------------------------------------------------- dữ liệu: chạy đúng script seed (2 lần → không tạo trùng)
 for (let i = 0; i < 2; i++) {
@@ -369,6 +370,7 @@ try {
   check("Lọc nhật ký theo loại", (await call(T.admin, "GET", "/api/admin/audit?action=role.")).json.every((l) => l.action.startsWith("role.")));
   const leaderRole = (await call(T.admin, "GET", "/api/roles")).json.items.find((i) => i.email === "leader@x.vn");
   check("Gỡ vai trò chủ nhiệm → mất quyền quản lý thành viên ngay", (await call(T.board, "DELETE", `/api/roles/${leaderRole.id}`)).status === 200 && (await call(T.leader, "GET", "/api/members")).status === 403);
+  await testDot3({ call, check, login, db, mk, T, clubList, CRON: "cron-secret" });
 } catch (e) {
   failed++;
   console.log(e, "\n", logs);

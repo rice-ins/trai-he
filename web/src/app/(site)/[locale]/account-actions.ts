@@ -107,6 +107,28 @@ export async function membershipAction(id: string, action: "resubmit" | "leave" 
   }
 }
 
+/** Người thực hiện cập nhật tiến độ nhiệm vụ của mình */
+export async function updateTaskProgress(id: string, note: string, progress: number): Promise<ActionResult> {
+  try {
+    await api(`/api/tasks/${encodeURIComponent(id)}/updates`, { method: "POST", body: { note, progress } });
+    refresh();
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Bắt đầu làm / gửi sản phẩm */
+export async function taskAction(id: string, action: "start" | "submit", comment = ""): Promise<ActionResult> {
+  try {
+    await api(`/api/tasks/${encodeURIComponent(id)}/transition`, { method: "POST", body: { action, comment } });
+    refresh();
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
 export async function markAllRead(): Promise<void> {
   await api("/api/me/notifications/read", { method: "POST", body: { all: true } });
   refresh();
