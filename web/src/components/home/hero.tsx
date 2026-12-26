@@ -24,7 +24,7 @@ export function Hero({ locale, t, image, title, subtitle, cta, events }: Props) 
           <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-white/85 via-white/75 to-white/60 lg:bg-gradient-to-r lg:from-white lg:via-white/80 lg:to-white/10" />
         </>
       )}
-      <Container className="grid items-center gap-12 py-16 md:py-24 lg:min-h-[38rem] lg:grid-cols-[minmax(0,1fr)_25rem]">
+      <Container className="grid grid-cols-[minmax(0,1fr)] items-center gap-12 py-16 md:py-24 lg:min-h-[38rem] lg:grid-cols-[minmax(0,1fr)_25rem]">
         <div>
           <p className="inline-flex rounded-full bg-riva-600 px-4 py-1.5 text-sm font-semibold text-white">{t.brand.club}</p>
           <h1 className="mt-6 text-4xl leading-[1.1] font-semibold text-coal-900 sm:text-5xl md:text-6xl xl:text-7xl">

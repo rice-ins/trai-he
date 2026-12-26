@@ -4,7 +4,7 @@ Ngày chạy gần nhất: 26/12/2026, trên máy lập trình, với dữ liệ
 
 ## Cách chạy lại
 
-`npm test` ở thư mục gốc: chạy API thật trên MongoDB tạm, không đụng dữ liệu thật. Kết quả: **351 mục đạt, 0 lỗi**.
+`npm test` ở thư mục gốc: chạy API thật trên MongoDB tạm, không đụng dữ liệu thật. Kết quả: **353 mục đạt, 0 lỗi**.
 
 Ngoài ra đã điều khiển trình duyệt Edge đi hết các luồng với các vai trò Super Admin, chủ nhiệm, trưởng dự án, thành viên, Đại diện RIVA và khách: dự án và nhiệm vụ, sự kiện và điểm danh, thư viện, hồ sơ năng lực, RIVA và báo cáo, tài khoản và báo cáo nội dung. Các trang công khai và khu thành viên được mở ở cả hai ngôn ngữ, ở bề ngang 390, 768 và 1366 px, không trang nào tràn ngang.
 

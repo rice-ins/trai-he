@@ -141,7 +141,7 @@ export function ProjectsShowcase({ projects, locale, t }: Base & { projects: Pub
   return (
     <Section tone="sand">
       <Head title={t.projects.featured} lead={t.projects.featuredLead} href={`/${locale}/du-an`} label={t.common.viewAll} />
-      <div className="mt-12 grid gap-6 lg:grid-cols-[1.35fr_1fr]">
+      <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <article className="group relative flex flex-col overflow-hidden rounded-card bg-white shadow-soft">
           <div className="overflow-hidden">{pic(main, "aspect-[16/10] w-full")}</div>
           <div className="flex flex-1 flex-col p-7">
@@ -187,7 +187,7 @@ export function ProjectsShowcase({ projects, locale, t }: Base & { projects: Pub
 export function PortfolioFeature({ locale, t, image }: Base & { image?: string }) {
   return (
     <Section>
-      <div className="grid items-center gap-14 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-14 lg:grid-cols-2">
         <div className="relative">
           <div className="aspect-[5/4] overflow-hidden rounded-card bg-dots">
             {image && (
@@ -255,7 +255,7 @@ export function NewsShowcase({ news, locale, t }: Base & { news: NewsItem[] }) {
   return (
     <Section>
       <Head title={t.home.newsTitle} lead={t.home.newsLead} href={`/${locale}/tin-tuc`} label={t.common.viewAll} />
-      <div className="mt-12 grid gap-10 lg:grid-cols-[1.2fr_1fr]">
+      <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <article className="group relative">
           <div className="overflow-hidden rounded-card">{pic(main, "aspect-[16/10] w-full")}</div>
           <div className="mt-6">
