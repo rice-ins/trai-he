@@ -38,7 +38,7 @@ export default async function EventPage({ params }: PageProps<"/[locale]/su-kien
   return (
     <main>
       <PageHero title={pick(e.name, locale)} crumbLabel={d.nav.breadcrumb} crumbs={[{ href: `/${locale}`, label: d.nav.home }, { href: `/${locale}/su-kien`, label: t.title }, { label: e.event_code }]}>
-        <p className="mt-4 text-coal-100">
+        <p className="mt-4 font-medium text-coal-800">
           {EVENT_TYPE_LABELS[e.type][locale]} · {EVENT_LABELS[e.status][locale]}
         </p>
       </PageHero>

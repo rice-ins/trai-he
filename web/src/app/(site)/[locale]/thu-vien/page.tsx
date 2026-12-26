@@ -92,7 +92,7 @@ export default async function LibraryPage({ params, searchParams }: PageProps<"/
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={i.cover} alt="" loading="lazy" className="h-32 w-22 shrink-0 rounded-lg object-cover" />
                 ) : (
-                  <span aria-hidden className="grid h-32 w-22 shrink-0 place-items-center rounded-lg bg-coal-900 text-gold-500">
+                  <span aria-hidden className="grid h-32 w-22 shrink-0 place-items-center rounded-lg bg-gold-100 text-gold-700">
                     {i.kind === "book" ? <BookOpen className="size-7" /> : <FileText className="size-7" />}
                   </span>
                 )}

@@ -15,25 +15,25 @@ export function SiteFooter({ locale, t, site, sponsor, links }: { locale: Locale
   const address = pick(site.address, locale);
   const hasContact = site.email || site.phone || address;
   return (
-    <footer className="print:hidden bg-coal-950 py-14 text-coal-100">
+    <footer className="print:hidden border-t-4 border-gold-500 bg-paper pt-14 text-coal-700">
       <Container className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
         <div className="max-w-md">
           <div className="flex items-center gap-2.5">
-            <BrandMark className="rounded-[10px] ring-1 ring-white/15" />
-            <span className="text-sm font-bold tracking-wide text-white uppercase">{pick(site.name, locale) || t.brand.name}</span>
+            <BrandMark className="rounded-[10px]" />
+            <span className="text-sm font-bold tracking-wide text-coal-900 uppercase">{pick(site.name, locale) || t.brand.name}</span>
           </div>
-          <p className="mt-3 text-sm text-coal-300">{t.brand.club}</p>
-          <p className="mt-1 text-sm text-gold-400">{tagline}</p>
-          <p className="mt-6 text-xs font-semibold tracking-[0.16em] text-coal-300 uppercase">{t.sponsor.label}</p>
-          <p className="mt-1 text-sm text-white">{pick(sponsor.name, locale) || t.sponsor.name}</p>
+          <p className="mt-3 text-sm text-coal-700">{t.brand.club}</p>
+          <p className="mt-1 text-sm font-medium text-gold-600">{tagline}</p>
+          <p className="mt-6 text-xs font-semibold tracking-[0.16em] text-coal-700 uppercase">{t.sponsor.label}</p>
+          <p className="mt-1 text-sm text-coal-900">{pick(sponsor.name, locale) || t.sponsor.name}</p>
         </div>
 
         <nav aria-label={t.footer.explore}>
-          <p className="text-sm font-semibold text-white">{t.footer.explore}</p>
+          <p className="text-sm font-semibold text-coal-900">{t.footer.explore}</p>
           <ul className="mt-3 space-y-2 text-sm">
             {links.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} className="text-coal-300 hover:text-white">
+                <Link href={l.href} className="text-coal-700 hover:text-coal-950 hover:underline">
                   {l.label}
                 </Link>
               </li>
@@ -42,19 +42,19 @@ export function SiteFooter({ locale, t, site, sponsor, links }: { locale: Locale
         </nav>
 
         <div className="text-sm">
-          <p className="font-semibold text-white">{t.footer.contact}</p>
+          <p className="font-semibold text-coal-900">{t.footer.contact}</p>
           {hasContact ? (
-            <ul className="mt-3 space-y-2 text-coal-300">
+            <ul className="mt-3 space-y-2 text-coal-700">
               {site.email && (
                 <li>
-                  <a href={`mailto:${site.email}`} className="hover:text-white">
+                  <a href={`mailto:${site.email}`} className="hover:text-coal-950 hover:underline">
                     {site.email}
                   </a>
                 </li>
               )}
               {site.phone && (
                 <li>
-                  <a href={`tel:${site.phone.replace(/[^+\d]/g, "")}`} className="hover:text-white">
+                  <a href={`tel:${site.phone.replace(/[^+\d]/g, "")}`} className="hover:text-coal-950 hover:underline">
                     {site.phone}
                   </a>
                 </li>
@@ -63,7 +63,7 @@ export function SiteFooter({ locale, t, site, sponsor, links }: { locale: Locale
             </ul>
           ) : (
             <p className="mt-3">
-              <Link href={`/${locale}/lien-he`} className="text-coal-300 hover:text-white">
+              <Link href={`/${locale}/lien-he`} className="text-coal-700 hover:text-coal-950 hover:underline">
                 {t.contact.send}
               </Link>
             </p>
@@ -72,7 +72,7 @@ export function SiteFooter({ locale, t, site, sponsor, links }: { locale: Locale
             <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
               {site.socials.map((s) => (
                 <li key={s.url}>
-                  <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-coal-300 underline hover:text-white">
+                  <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-coal-700 underline hover:text-coal-950 hover:underline">
                     {s.name}
                   </a>
                 </li>
@@ -82,37 +82,39 @@ export function SiteFooter({ locale, t, site, sponsor, links }: { locale: Locale
         </div>
       </Container>
 
-      <Container className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-coal-300 sm:flex-row sm:items-center sm:justify-between">
-        <p>
-          © {new Date().getFullYear()} {pick(site.name, locale) || t.brand.name}. {pick(site.footerNote, locale) || t.footer.rights}
-        </p>
-        <ul className="flex flex-wrap gap-x-5 gap-y-1">
-          <li>
-            <Link href={`/${locale}/chinh-sach`} className="hover:text-white">
-              {t.policy.title}
-            </Link>
-          </li>
-          <li>
-            <ReportLink locale={locale} label={t.report.link} />
-          </li>
-            {site.policyLinks.map((l) => {
-              const to = localHref(l.href, locale);
-              return (
-                <li key={l.href}>
-                  {isExternal(to) ? (
-                    <a href={to} target="_blank" rel="noopener noreferrer" className="hover:text-white">
-                      {pick(l.label, locale)}
-                    </a>
-                  ) : (
-                    <Link href={to} className="hover:text-white">
-                      {pick(l.label, locale)}
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
-        </ul>
-      </Container>
+      <div className="mt-14 bg-gold-500 text-coal-950">
+        <Container className="flex flex-col gap-3 py-6 text-xs sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            © {new Date().getFullYear()} {pick(site.name, locale) || t.brand.name}. {pick(site.footerNote, locale) || t.footer.rights}
+          </p>
+          <ul className="flex flex-wrap gap-x-5 gap-y-1">
+            <li>
+              <Link href={`/${locale}/chinh-sach`} className="hover:text-coal-950 hover:underline">
+                {t.policy.title}
+              </Link>
+            </li>
+            <li>
+              <ReportLink locale={locale} label={t.report.link} />
+            </li>
+              {site.policyLinks.map((l) => {
+                const to = localHref(l.href, locale);
+                return (
+                  <li key={l.href}>
+                    {isExternal(to) ? (
+                      <a href={to} target="_blank" rel="noopener noreferrer" className="hover:text-coal-950 hover:underline">
+                        {pick(l.label, locale)}
+                      </a>
+                    ) : (
+                      <Link href={to} className="hover:text-coal-950 hover:underline">
+                        {pick(l.label, locale)}
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+          </ul>
+        </Container>
+      </div>
     </footer>
   );
 }

@@ -67,7 +67,7 @@ export class MailService {
       .split("\n")
       .map((l) => `<p>${l.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>`)
       .join("")
-      .concat(link ? `<p><a href="${link}" style="display:inline-block;padding:10px 18px;background:#E9BB55;color:#0d2236;border-radius:8px;text-decoration:none;font-weight:600">${opts.button ?? "Đặt mật khẩu"}</a></p><p style="color:#666;font-size:12px">${link}</p>` : "");
+      .concat(link ? `<p><a href="${link}" style="display:inline-block;padding:10px 18px;background:#FDB913;color:#15130f;border-radius:8px;text-decoration:none;font-weight:600">${opts.button ?? "Đặt mật khẩu"}</a></p><p style="color:#666;font-size:12px">${link}</p>` : "");
     const mail: Mail = { from, to, replyTo: opts.replyTo, subject, text: link ? `${text}\n\n${link}` : text, html };
 
     try {

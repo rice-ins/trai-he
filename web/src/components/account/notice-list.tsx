@@ -12,7 +12,7 @@ export function NoticeList({ items, locale }: { items: Notice[]; locale: Locale 
       {items.map((n) => {
         const href = !n.link ? "" : n.link.startsWith("/admin") ? n.link : `/${locale}${n.link}`;
         return (
-          <li key={n.id} className={cn("relative flex gap-3 p-5", !n.read_at && "bg-gold-50")}>
+          <li key={n.id} className={cn("relative flex gap-3 p-5", !n.read_at && "bg-gold-100/70")}>
             <span aria-hidden className={cn("mt-2 size-2 shrink-0 rounded-full", n.read_at ? "bg-transparent" : "bg-gold-500")} />
             <div className="min-w-0">
               <p className="font-semibold text-coal-900">{href ? <Link href={href} className="after:absolute after:inset-0">{pick(n.title, locale)}</Link> : pick(n.title, locale)}</p>
