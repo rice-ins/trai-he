@@ -8,6 +8,7 @@ import { M, type ApprovalRecord, type ClubEvent, type ClubMembership, type Event
 import { RolesService } from "../access/roles.service";
 import { AuditService } from "../audit/audit.service";
 import { NotificationsService } from "../notify/notifications.service";
+import { PortfolioService } from "../portfolio/portfolio.service";
 import { MailService } from "../mail.service";
 import { vnTime } from "../common/excel";
 import { isDuplicate } from "../common/util";
@@ -29,6 +30,7 @@ export class EventsService {
     private readonly audit: AuditService,
     private readonly notify: NotificationsService,
     private readonly mail: MailService,
+    private readonly portfolio: PortfolioService,
     @InjectModel(M.Event) private readonly events: Model<ClubEvent>,
     @InjectModel(M.EventRegistration) private readonly regs: Model<EventRegistration>,
     @InjectModel(M.ClubMembership) private readonly memberships: Model<ClubMembership>,
@@ -70,6 +72,7 @@ export class EventsService {
     const actor = new Types.ObjectId(user.id);
     await this.records.create({ subject_type: "event", subject_id: e._id, club_id: e.club_id, actor_id: actor, action, previous_status: from, new_status: move.to, comment });
 
+    if (action === "finish") await this.portfolio.fromEvent(updated, actor);
     const side = uniq([e.owner_id, e.created_by, ...(await this.roles.managersOf(e.club_id))]).filter((x) => !x.equals(actor));
     const label = EVENT_ACTION_LABELS[action];
     const vi = e.name?.vi ?? "";
@@ -226,6 +229,8 @@ export class EventsService {
       { $set: present ? { attended_at: new Date(), checkin_method: "manual", checked_by: new Types.ObjectId(user.id) } : { attended_at: null, checkin_method: "", checked_by: null } },
     );
     if (!r.matchedCount) throw new NotFoundException("Không tìm thấy");
+    // sửa điểm danh sau khi sự kiện đã kết thúc → cập nhật lại hồ sơ năng lực
+    if (e.status === "ended") await this.portfolio.fromEvent(e, new Types.ObjectId(user.id));
     await this.audit.write({ actor: user, action: present ? "event.checkin" : "event.checkin_undo", targetType: "event", targetId: e._id, detail: e.event_code });
   }
 
