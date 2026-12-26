@@ -19,6 +19,7 @@
     "@nestjs/mongoose": "^11.0.4",
     "@nestjs/platform-express": "^11.2.12",
     "bcryptjs": "^3.0.3",
+    "exceljs": "^4.4.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.24.12",
     "nodemailer": "^10.6.4",
@@ -33,7 +34,7 @@
     "@types/multer": "^2.3.0",
     "@types/node": "^22",
     "@types/nodemailer": "^8.0.2",
-    "typescript": "^5",
-    "mongodb-memory-server": "^10"
+    "mongodb-memory-server": "^10",
+    "typescript": "^5"
   }
 }

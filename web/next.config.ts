@@ -12,11 +12,13 @@ const nextConfig: NextConfig = {
    * Chuyển tiếp sang API NestJS (../api) để mọi thứ nằm chung 1 địa chỉ.
    * Chỉ các đường dẫn trình duyệt gọi thẳng; còn lại server của web gọi API (src/quan-tri/lib/api.ts).
    * - /api/sites/:site/media  trang quản trị tải ảnh lên (kèm cookie đăng nhập)
+   * - /api/me/avatar           thành viên tải ảnh đại diện lên
    * - /files/*                ảnh nội dung web, tệp riêng tư (link có hạn)
    */
   async rewrites() {
     return [
       { source: "/api/sites/:site/media", destination: `${backend}/api/sites/:site/media` },
+      { source: "/api/me/avatar", destination: `${backend}/api/me/avatar` },
       { source: "/files/:path*", destination: `${backend}/files/:path*` },
     ];
   },

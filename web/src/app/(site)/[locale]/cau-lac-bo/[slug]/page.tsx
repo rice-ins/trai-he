@@ -113,7 +113,7 @@ export default async function ClubPage({ params }: PageProps<"/[locale]/cau-lac-
             <h2 className="text-xl font-semibold">{t.clubs.howToJoin}</h2>
             <p className="mt-2 text-sm leading-relaxed text-coal-100">{club.status === "paused" ? t.clubs.pausedNote : open ? t.clubs.howToJoinBody : t.clubs.notRecruiting}</p>
             {open && (
-              <Button href={`/${locale}/lien-he?clb=${club.slug}`} className="mt-5 w-full">
+              <Button href={`/${locale}/dang-ky?clb=${club.slug}`} className="mt-5 w-full">
                 {t.clubs.joinCta}
               </Button>
             )}

@@ -5,17 +5,14 @@ import { href, type Locale } from "@/i18n/config";
 import type { SiteInfo } from "@/lib/content/get";
 import type { NavLink } from "@/lib/nav";
 import { Container } from "@/components/ui/container";
+import { AccountLinks } from "./account-links";
 import { BrandMark } from "./brand-mark";
 import { LanguageSwitch } from "./language-switch";
 import { DesktopNav, MobileNav } from "./nav-links";
 
 /** Thanh đầu trang: logo, menu, chọn ngôn ngữ, đăng nhập (SRS 4.3) */
 export function SiteHeader({ locale, t, site, links }: { locale: Locale; t: Dictionary; site: SiteInfo; links: NavLink[] }) {
-  const login = (
-    <Link href="/login" className="inline-flex h-10 shrink-0 items-center rounded-full bg-gold-500 px-5 text-sm font-semibold whitespace-nowrap text-coal-950 hover:bg-gold-400">
-      {t.nav.login}
-    </Link>
-  );
+  const login = <AccountLinks locale={locale} labels={{ login: t.nav.login, register: t.nav.register, account: t.nav.account }} />;
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-white">
       <Container className="flex h-16 items-center gap-4">
@@ -33,7 +30,7 @@ export function SiteHeader({ locale, t, site, links }: { locale: Locale; t: Dict
         </Link>
         <div className="ml-auto flex items-center gap-3">
           <DesktopNav links={links} />
-          <div className="hidden items-center gap-3 lg:flex">
+          <div className="hidden items-center gap-3 min-[1340px]:flex">
             <LanguageSwitch locale={locale} label={t.nav.language} />
             {login}
           </div>

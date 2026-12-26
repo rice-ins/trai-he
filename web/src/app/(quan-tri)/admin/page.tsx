@@ -1,15 +1,29 @@
 import Link from "next/link";
-import { ArrowRight, ExternalLink, Globe, Users, type LucideIcon } from "lucide-react";
-import { getShellNav } from "@/quan-tri/lib/shell-nav";
-import { getMySites } from "@/quan-tri/lib/data/session";
+import { redirect } from "next/navigation";
+import { ArrowRight, ExternalLink, Globe, History, Shapes, ShieldCheck, Users, type LucideIcon } from "lucide-react";
+import { apiMaybe } from "@/quan-tri/lib/api";
+import { getShellNav, managesMembers } from "@/quan-tri/lib/shell-nav";
+import { getMySites, requireUser } from "@/quan-tri/lib/data/session";
 
 export const metadata = { title: "Trang chủ" };
 
-/** Trang chủ khu quản trị: lối vào từng module (các module nghiệp vụ thêm dần theo từng đợt) */
+type Dashboard = { all: boolean; total_members: number; active_members: number; new_members: number; pending: number; by_club: { id: string; name: string; club_code: string; active: number; pending: number }[] };
+const CARDS: Record<string, { icon: LucideIcon; text: string }> = {
+  "/admin/thanh-vien": { icon: Users, text: "Tìm, lọc, duyệt yêu cầu tham gia, xuất Excel" },
+  "/admin/cau-lac-bo": { icon: Shapes, text: "Thông tin từng CLB, mở / đóng đợt tuyển, tạm dừng" },
+  "/admin/phan-quyen": { icon: ShieldCheck, text: "Ban chủ nhiệm, cố vấn, vai trò toàn hệ thống" },
+  "/admin/nhat-ky": { icon: History, text: "Đăng nhập, phê duyệt, thay đổi quyền" },
+};
+
+/** Dashboard quản trị (UI15): số liệu trong phạm vi của mình + lối vào từng phần việc */
 export default async function AdminHome() {
-  const [nav, sites] = await Promise.all([getShellNav(), getMySites()]);
+  const [{ user }, nav, sites] = await Promise.all([requireUser(), getShellNav(), getMySites()]);
+  // tài khoản thành viên (không có vai trò quản trị, không sửa nội dung web) → khu thành viên
+  if (!user.staff && sites.length === 0) redirect("/vi/tai-khoan");
+  const stats = managesMembers(user) ? await apiMaybe<Dashboard>("/api/admin/dashboard") : null;
   const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: "Asia/Ho_Chi_Minh" }).format(new Date()));
   const greeting = hour < 11 ? "Chào buổi sáng" : hour < 14 ? "Chào buổi trưa" : hour < 18 ? "Chào buổi chiều" : "Chào buổi tối";
+  const items = nav.modules.flatMap((m) => m.items);
 
   return (
     <main className="mx-auto max-w-5xl space-y-10 p-4 sm:p-6 lg:p-10">
@@ -17,12 +31,41 @@ export default async function AdminHome() {
         <h1 className="text-2xl font-semibold text-coal-900 sm:text-3xl">
           {greeting}, {nav.user.name.split("@")[0]}
         </h1>
-        <p className="mt-1 text-coal-500">Chọn việc cần làm hôm nay.</p>
+        <p className="mt-1 text-coal-500">{nav.user.role}</p>
       </div>
 
-      {nav.modules.length > 0 && (
-        <Module title="Câu lạc bộ" description="Thông tin từng câu lạc bộ, mở / đóng đợt tuyển thành viên, tạm dừng hoặc mở thêm CLB.">
-          <Card href="/admin/cau-lac-bo" icon={Users} title="Danh sách CLB" text="Tên, giới thiệu, lịch sinh hoạt, quyền lợi, trạng thái" />
+      {stats && (
+        <section className="space-y-4">
+          <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <Stat label={stats.all ? "Tổng số thành viên" : "Thành viên đang hoạt động"} value={stats.total_members} />
+            <Stat label="Thành viên mới (30 ngày)" value={stats.new_members} />
+            <Stat label="Đang hoạt động trong CLB" value={stats.active_members} />
+            <Stat label="Yêu cầu chờ duyệt" value={stats.pending} href={stats.pending ? "/admin/thanh-vien?trang-thai=pending" : undefined} highlight={stats.pending > 0} />
+          </dl>
+          <div className="rounded-2xl border border-line bg-white p-5">
+            <h2 className="font-semibold text-coal-900">Thành viên theo câu lạc bộ</h2>
+            <ul className="mt-3 divide-y divide-line text-sm">
+              {stats.by_club.map((c) => (
+                <li key={c.id} className="flex items-center justify-between gap-3 py-2">
+                  <Link href={`/admin/thanh-vien?clb=${c.id}`} className="min-w-0 truncate font-medium hover:underline">
+                    {c.name}
+                  </Link>
+                  <span className="shrink-0 text-coal-500">
+                    <span className="font-semibold text-coal-900">{c.active}</span> đang hoạt động
+                    {c.pending > 0 && <span className="ml-3 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-semibold text-coal-900">{c.pending} chờ duyệt</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {items.length > 0 && (
+        <Module title="Việc cần làm" description="Dự án, nhiệm vụ, sự kiện, hồ sơ năng lực sẽ có ở đây khi các phần đó được mở.">
+          {items.filter((i) => CARDS[i.href]).map((i) => (
+            <Card key={i.href} href={i.href} icon={CARDS[i.href].icon} title={i.label} text={CARDS[i.href].text} />
+          ))}
         </Module>
       )}
 
@@ -47,10 +90,27 @@ export default async function AdminHome() {
         </Module>
       )}
 
-      {nav.modules.length === 0 && sites.length === 0 && (
-        <p className="rounded-2xl border border-dashed border-line bg-white p-6 text-coal-500">Tài khoản chưa được giao việc nào trong khu quản trị. Nhờ Ban điều hành cấp vai trò cho bạn.</p>
+      {items.length === 0 && sites.length === 0 && (
+        <p className="rounded-2xl border border-dashed border-line bg-white p-6 text-coal-500">Vai trò của bạn chưa có phần việc nào trong khu quản trị ở giai đoạn này.</p>
       )}
     </main>
+  );
+}
+
+function Stat({ label, value, href, highlight }: { label: string; value: number; href?: string; highlight?: boolean }) {
+  const body = (
+    <>
+      <dd className="text-3xl font-semibold text-coal-900">{value.toLocaleString("vi-VN")}</dd>
+      <dt className="mt-1 text-sm text-coal-500">{label}</dt>
+    </>
+  );
+  const cls = `flex flex-col-reverse rounded-2xl border p-5 ${highlight ? "border-brand-500 bg-brand-50" : "border-line bg-white"}`;
+  return href ? (
+    <Link href={href} className={`${cls} hover:bg-brand-100`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
   );
 }
 

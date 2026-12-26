@@ -6,6 +6,7 @@ import { cmsRoleOf, STAFF_ROLES, type Role } from "@clb/shared/domain/roles";
 import { clientIp } from "../common/util";
 import { M } from "../db/schemas";
 import { RateLimitService } from "../common/rate-limit.service";
+import { AuditService } from "../audit/audit.service";
 import { AuthGuard, CurrentUser } from "./auth.guard";
 import { AuthService, type AuthUser } from "./auth.service";
 
@@ -16,6 +17,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly limits: RateLimitService,
+    private readonly audit: AuditService,
     @InjectModel(M.RoleAssignment) private readonly roles: Model<{ role: Role; scope: string; scope_id: Types.ObjectId | null }>,
   ) {}
 
@@ -29,7 +31,10 @@ export class AuthController {
   async login(@Body() body: { email?: string; password?: string }, @Req() req: Request) {
     await this.throttle(`login:${ipOf(req)}`, 20, 900);
     await this.throttle(`login:${String(body.email ?? "").toLowerCase()}`, 10, 900);
-    return this.auth.login(body.email ?? "", body.password ?? "");
+    const session = await this.auth.login(body.email ?? "", body.password ?? "");
+    const me = await this.auth.verify(session.token);
+    await this.audit.write({ actor: me, action: "auth.login", ip: ipOf(req) }); // lịch sử đăng nhập (NFR08)
+    return session;
   }
 
   /** Gửi link đặt lại mật khẩu */
@@ -47,6 +52,17 @@ export class AuthController {
   async setPassword(@Body() body: { token?: string; password?: string }, @Req() req: Request) {
     await this.throttle(`setpw:${ipOf(req)}`, 10, 900);
     return this.auth.setPassword(body.token ?? "", body.password ?? "");
+  }
+
+  /** Đổi mật khẩu khi đang đăng nhập → trả phiên mới (phiên cũ hết hiệu lực) */
+  @Post("change-password")
+  @HttpCode(200)
+  @UseGuards(AuthGuard)
+  async changePassword(@Body() body: { current?: string; next?: string }, @CurrentUser() user: AuthUser, @Req() req: Request) {
+    await this.throttle(`chpw:${user.id}`, 10, 900);
+    const session = await this.auth.changePassword(user.id, body.current ?? "", body.next ?? "");
+    await this.audit.write({ actor: user, action: "auth.change-password", ip: ipOf(req) });
+    return session;
   }
 
   /** Người đang đăng nhập + các vai trò (để web quyết định hiện menu nào; quyền thật vẫn kiểm tra ở từng API) */

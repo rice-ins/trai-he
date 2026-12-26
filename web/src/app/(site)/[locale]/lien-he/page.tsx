@@ -37,7 +37,7 @@ export default async function ContactPage({ params, searchParams }: PageProps<"/
       <PageHero title={t.contact.title} lead={t.contact.lead} crumbLabel={t.nav.breadcrumb} crumbs={[{ href: `/${locale}`, label: t.nav.home }, { label: t.contact.title }]} />
       <div className="bg-sand">
         <Container className="grid gap-10 py-16 lg:grid-cols-[minmax(0,1fr)_20rem] lg:py-20">
-          <ContactForm t={t.contact} subject={club ? `${t.clubs.joinCta}: ${pick(club.name, locale)}` : ""} />
+          <ContactForm t={t.contact} subject={club ? pick(club.name, locale) : ""} />
           {info.length > 0 && (
             <aside>
               <h2 className="text-lg font-semibold text-coal-900">{t.contact.infoTitle}</h2>
