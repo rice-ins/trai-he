@@ -69,6 +69,11 @@ export async function getSponsor(): Promise<Sponsor> {
   return { name: i18n(s.name), logo: str(s.logo), intro: i18n(s.intro), role: i18n(s.role), website: str(s.website) };
 }
 
+export async function getPolicy(): Promise<{ updated: string; body: I18nText }> {
+  const p = await single("policy");
+  return { updated: str(p.updated), body: i18n(p.body) };
+}
+
 /** Tin tức, mới nhất trước */
 export async function getNews(): Promise<NewsItem[]> {
   const rows = list<Record<string, unknown>>((await bundle()).collections.news);

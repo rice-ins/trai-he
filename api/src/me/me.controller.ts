@@ -2,7 +2,7 @@ import { BadRequestException, Body, Controller, Get, HttpCode, NotFoundException
 import { FileInterceptor } from "@nestjs/platform-express";
 import { InjectModel } from "@nestjs/mongoose";
 import { Types, type Model } from "mongoose";
-import { MEMBERSHIP_ACTIONS, profileCompleteness, profileSchema, type MembershipAction } from "@clb/shared/domain/member";
+import { guardianSchema, MEMBERSHIP_ACTIONS, profileCompleteness, profileSchema, type MembershipAction } from "@clb/shared/domain/member";
 import { M, type Club, type ClubMembership, type Guardian, type MemberProfile, type Notification } from "../db/schemas";
 import { AuthGuard, CurrentUser } from "../auth/auth.guard";
 import type { AuthUser } from "../auth/auth.service";
@@ -77,6 +77,17 @@ export class MeController {
     if (!parsed.success) throw new BadRequestException({ message: "Thông tin chưa hợp lệ, vui lòng kiểm tra lại.", code: parsed.error.issues[0]?.message ?? "invalid" });
     const d = parsed.data;
     await this.profiles.updateOne({ _id: p._id }, { $set: { ...d, name_key: nameKey(d.full_name), ...(body.locale === "en" || body.locale === "vi" ? { locale: body.locale } : {}) } });
+    return { ok: true };
+  }
+
+  /** Khai / sửa thông tin phụ huynh, người giám hộ. Sửa là phải xác nhận lại sự đồng ý → ghi thời điểm mới */
+  @Put("guardian")
+  async saveGuardian(@Body() body: unknown, @CurrentUser() user: AuthUser) {
+    await this.profile(user);
+    const parsed = guardianSchema.safeParse(body ?? {});
+    if (!parsed.success) throw new BadRequestException({ message: "Thông tin chưa hợp lệ, vui lòng kiểm tra lại.", code: parsed.error.issues[0]?.message ?? "invalid" });
+    const { consent: _, ...d } = parsed.data;
+    await this.guardians.updateOne({ user_id: oid(user.id) }, { $set: { ...d, consent_at: new Date() } }, { upsert: true });
     return { ok: true };
   }
 

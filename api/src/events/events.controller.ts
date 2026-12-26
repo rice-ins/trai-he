@@ -190,7 +190,7 @@ export class EventsController {
   async export(@Param("id") id: string, @CurrentUser() user: AuthUser, @Res() res: Response) {
     const { e } = await this.service.load(id, user);
     const regs = await this.regs.find({ event_id: e._id }).sort({ created_at: 1 }).lean<EventRegistration[]>();
-    const [nameOf, users] = await Promise.all([this.people.names(regs.map((r) => r.user_id)), this.users.find({ _id: { $in: regs.map((r) => r.user_id).filter(Boolean) } }, { email: 1 }).lean()]);
+    const [nameOf, users] = await Promise.all([this.people.names(regs.map((r) => r.user_id)), this.users.find({ _id: { $in: regs.flatMap((r) => (r.user_id ? [r.user_id] : [])) } }, { email: 1 }).lean()]);
     const emailOf = new Map(users.map((u) => [String(u._id), u.email]));
     await this.audit.write({ actor: user, action: "event.export", targetType: "event", targetId: e._id, detail: `${e.event_code}: ${regs.length} dòng` });
     await sendExcel(res, `${e.event_code}.xlsx`, [{
@@ -320,11 +320,11 @@ export class PublicEventsController {
     return { ...(await this.card([e]))[0], content: e.content, summary: e.status === "ended" ? e.summary : "" };
   }
 
-  /** Khách đăng ký: chỉ nhận từ server của web (kèm khoá), tối đa 5 lần / phút / IP */
+  /** Khách đăng ký: chỉ nhận từ server của web (kèm khoá), tối đa 60 lần / phút / IP (nhiều khách chung một mạng) */
   @Post(":code/register")
   async register(@Param("code") code: string, @Body() body: unknown, @Headers("x-web-secret") secret: string, @Req() req: Request) {
     if (!env.webSecret || secret !== env.webSecret) throw new ForbiddenException("Không được phép");
-    if (!(await this.limits.hit(`event:${clientIp(req)}`, 5, 60))) throw new HttpException({ message: "Thử quá nhiều lần", code: "rate" }, 429);
+    if (!(await this.limits.hit(`event:${clientIp(req)}`, 60, 60))) throw new HttpException({ message: "Thử quá nhiều lần", code: "rate" }, 429);
     const d = guestSchema.safeParse(body ?? {});
     if (!d.success) throw new BadRequestException({ message: "Thông tin chưa hợp lệ", code: d.error.issues[0]?.message ?? "invalid" });
     const r = await this.service.register(await this.open(code), { guest: d.data });

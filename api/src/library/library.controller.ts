@@ -2,7 +2,7 @@ import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get,
 import { FileInterceptor } from "@nestjs/platform-express";
 import { InjectModel } from "@nestjs/mongoose";
 import { Types, type Model } from "mongoose";
-import { LIBRARY_KINDS, libraryItemSchema, loanDisplay, reviewSchema, type LibraryItemInput } from "@clb/shared/domain/library";
+import { LIBRARY_KINDS, libraryItemSchema, loanDisplay, REVIEW_STATUSES, reviewSchema, type LibraryItemInput, type LoanStatus, type ReviewStatus } from "@clb/shared/domain/library";
 import { todayVN } from "@clb/shared/domain/project";
 import { M, type BookLoan, type BookReview, type Club, type LibraryCategory, type LibraryItem, type MemberProfile } from "../db/schemas";
 import { AuthGuard, CurrentUser } from "../auth/auth.guard";
@@ -234,7 +234,7 @@ export class LibraryAdminController {
   @Get("reviews")
   async reviews(@Query("status") status: string, @CurrentUser() user: AuthUser) {
     await this.lib.requireManager(user);
-    const rows = await this.lib.reviews.find(["pending", "approved", "hidden"].includes(status) ? { status } : {}).sort({ created_at: -1 }).limit(300).lean<BookReview[]>();
+    const rows = await this.lib.reviews.find((REVIEW_STATUSES as readonly string[]).includes(status) ? { status: status as ReviewStatus } : {}).sort({ created_at: -1 }).limit(300).lean<BookReview[]>();
     const [nameOf, items] = await Promise.all([this.people.names(rows.map((r) => r.user_id)), this.lib.items.find({ _id: { $in: rows.map((r) => r.item_id) } }, { title: 1 }).lean()]);
     const titleOf = new Map(items.map((i) => [String(i._id), i.title]));
     return rows.map((r) => ({ id: String(r._id), item: titleOf.get(String(r.item_id)) ?? "", name: nameOf(r.user_id)?.name ?? "", rating: r.rating, body: r.body, status: r.status, at: r.created_at }));
@@ -270,7 +270,7 @@ export class LibraryAdminController {
     const now = new Date();
     const by = { decided_by: new Types.ObjectId(user.id) };
     const comment = String(body?.comment ?? "").trim().slice(0, 500);
-    let from = "requested";
+    let from: LoanStatus = "requested";
     let set: Record<string, unknown>;
     if (p.action === "lend") {
       const due = String(body?.due_date || addDays(LOAN_DAYS));

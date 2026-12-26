@@ -5,6 +5,7 @@ import type { Locale } from "@/i18n/config";
 import type { SiteInfo, Sponsor } from "@/lib/content/get";
 import type { NavLink } from "@/lib/nav";
 import { isExternal, localHref } from "@/lib/utils/text";
+import { ReportLink } from "./report-link";
 import { Container } from "@/components/ui/container";
 import { BrandMark } from "./brand-mark";
 
@@ -85,8 +86,15 @@ export function SiteFooter({ locale, t, site, sponsor, links }: { locale: Locale
         <p>
           © {new Date().getFullYear()} {pick(site.name, locale) || t.brand.name}. {pick(site.footerNote, locale) || t.footer.rights}
         </p>
-        {site.policyLinks.length > 0 && (
-          <ul className="flex flex-wrap gap-x-5 gap-y-1">
+        <ul className="flex flex-wrap gap-x-5 gap-y-1">
+          <li>
+            <Link href={`/${locale}/chinh-sach`} className="hover:text-white">
+              {t.policy.title}
+            </Link>
+          </li>
+          <li>
+            <ReportLink locale={locale} label={t.report.link} />
+          </li>
             {site.policyLinks.map((l) => {
               const to = localHref(l.href, locale);
               return (
@@ -103,8 +111,7 @@ export function SiteFooter({ locale, t, site, sponsor, links }: { locale: Locale
                 </li>
               );
             })}
-          </ul>
-        )}
+        </ul>
       </Container>
     </footer>
   );

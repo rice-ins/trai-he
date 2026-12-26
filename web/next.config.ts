@@ -8,6 +8,21 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**" }],
   },
+  /** Header bảo mật cho mọi trang: không cho trang khác nhúng, không đoán loại tệp, không lộ đường dẫn đầy đủ sang trang ngoài */
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
+        ],
+      },
+    ];
+  },
   /**
    * Chuyển tiếp sang API NestJS (../api) để mọi thứ nằm chung 1 địa chỉ.
    * Chỉ các đường dẫn trình duyệt gọi thẳng; còn lại server của web gọi API (src/quan-tri/lib/api.ts).

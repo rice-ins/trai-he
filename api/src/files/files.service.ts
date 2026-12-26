@@ -38,6 +38,17 @@ const ALLOWED: Record<Bucket, Record<string, RegExp>> = {
   },
 };
 
+/** Vài byte đầu của từng loại tệp: tệp đổi đuôi (vd .exe đổi thành .pdf) bị từ chối dù đuôi và MIME khai khớp nhau */
+const zip = (b: Buffer) => b.subarray(0, 2).toString("latin1") === "PK";
+const ole = (b: Buffer) => b.subarray(0, 4).toString("hex") === "d0cf11e0";
+const ftyp = (b: Buffer) => b.subarray(4, 8).toString("latin1") === "ftyp";
+const jpg = (b: Buffer) => b.subarray(0, 3).toString("hex") === "ffd8ff";
+const SIGNATURE: Record<string, (b: Buffer) => boolean> = {
+  jpg, jpeg: jpg, png: (b) => b.subarray(0, 4).toString("hex") === "89504e47", gif: (b) => b.subarray(0, 4).toString("latin1") === "GIF8",
+  webp: (b) => b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP", avif: ftyp, mp4: ftyp,
+  pdf: (b) => b.subarray(0, 1024).includes("%PDF-"), doc: ole, xls: ole, ppt: ole, docx: zip, xlsx: zip, pptx: zip,
+};
+
 /** Thông tin file trả cho FilesController (cùng dạng với GridFS) */
 export type FileInfo = { filename: string; length: number; metadata?: { contentType?: string } };
 
@@ -83,6 +94,7 @@ export class FilesService {
     const ext = file.originalname.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? "";
     const rule = ALLOWED[name][ext];
     if (!rule || !rule.test(file.mimetype)) throw new BadRequestException(`Loại tệp không được hỗ trợ. Chỉ nhận: ${Object.keys(ALLOWED[name]).join(", ")}`);
+    if (!SIGNATURE[ext]?.(file.buffer)) throw new BadRequestException("Nội dung tệp không đúng với đuôi tệp. Hãy xuất hoặc lưu lại tệp rồi tải lên.");
   }
 
   async upload(name: Bucket, file: Express.Multer.File, metadata: Record<string, unknown>) {

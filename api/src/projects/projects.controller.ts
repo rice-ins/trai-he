@@ -308,7 +308,7 @@ export class PublicProjectsController {
     @InjectModel(M.Club) private readonly clubs: Model<Club>,
   ) {}
 
-  private readonly visible = { kind: "project", visibility: "public", status: { $in: PROJECT_PUBLIC_STATUSES } };
+  private readonly visible = { kind: "project" as const, visibility: "public" as const, status: { $in: PROJECT_PUBLIC_STATUSES } };
 
   private async card(rows: Project[]) {
     const clubs = await this.clubs.find({ _id: { $in: rows.map((r) => r.club_id) } }, { name: 1, slug: 1 }).lean<Club[]>();
@@ -324,7 +324,7 @@ export class PublicProjectsController {
       filter.club_id = club?._id ?? new Types.ObjectId();
     }
     if (q.status && (PROJECT_PUBLIC_STATUSES as readonly string[]).includes(q.status)) filter.status = q.status;
-    return this.card(await this.projects.find(filter).sort({ start_date: -1 }).limit(200).lean<Project[]>());
+    return this.card(await this.projects.find(filter).sort({ start_date: -1, _id: -1 }).limit(200).lean<Project[]>());
   }
 
   @Get(":code")

@@ -24,6 +24,10 @@ export class AuthController {
     @InjectModel(M.RoleAssignment) private readonly roles: Model<{ role: Role; scope: string; scope_id: Types.ObjectId | null }>,
   ) {}
 
+  /**
+   * Giới hạn theo TÀI KHOẢN giữ chặt (chống dò mật khẩu); theo IP thì rộng, vì cả lớp / cả hội trường dùng chung một mạng WiFi
+   * và cùng đăng nhập để điểm danh.
+   */
   private async throttle(key: string, max: number, seconds: number) {
     if (!(await this.limits.hit(key, max, seconds))) throw new HttpException("Thử quá nhiều lần, vui lòng đợi vài phút.", 429);
   }
@@ -32,8 +36,8 @@ export class AuthController {
   @Post("login")
   @HttpCode(200)
   async login(@Body() body: { email?: string; password?: string }, @Req() req: Request) {
-    await this.throttle(`login:${ipOf(req)}`, 20, 900);
-    await this.throttle(`login:${String(body.email ?? "").toLowerCase()}`, 10, 900);
+    await this.throttle(`login:${ipOf(req)}`, 300, 900);
+    await this.throttle(`login:${String(body.email ?? "").trim().toLowerCase()}`, 10, 900);
     const session = await this.auth.login(body.email ?? "", body.password ?? "");
     const me = await this.auth.verify(session.token);
     await this.audit.write({ actor: me, action: "auth.login", ip: ipOf(req) }); // lịch sử đăng nhập (NFR08)
@@ -44,7 +48,8 @@ export class AuthController {
   @Post("forgot")
   @HttpCode(200)
   async forgot(@Body() body: { email?: string }, @Req() req: Request) {
-    await this.throttle(`forgot:${ipOf(req)}`, 5, 900);
+    await this.throttle(`forgot:${ipOf(req)}`, 60, 900);
+    await this.throttle(`forgot:${String(body.email ?? "").trim().toLowerCase()}`, 3, 900);
     await this.auth.forgot(body.email ?? "");
     return { ok: true };
   }
@@ -53,7 +58,7 @@ export class AuthController {
   @Post("set-password")
   @HttpCode(200)
   async setPassword(@Body() body: { token?: string; password?: string }, @Req() req: Request) {
-    await this.throttle(`setpw:${ipOf(req)}`, 10, 900);
+    await this.throttle(`setpw:${ipOf(req)}`, 60, 900);
     return this.auth.setPassword(body.token ?? "", body.password ?? "");
   }
 

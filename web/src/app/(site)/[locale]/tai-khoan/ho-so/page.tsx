@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
+import { isMinor } from "@clb/shared/domain/member";
 import { getDictionary } from "@/i18n";
 import { isLocale } from "@/i18n/config";
 import { getMe } from "@/lib/account/session";
+import { GuardianForm } from "@/components/account/guardian-form";
 import { ProfileForm } from "@/components/account/profile-form";
 
 /** Hồ sơ cá nhân (UI13) */
@@ -28,27 +30,7 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/tai-k
         avatarUrl={p.avatar_url}
         initial={{ full_name: p.full_name, dob: p.dob, phone: p.phone, school: p.school, level: p.level, province: p.province, interests: p.interests, bio: p.bio }}
       />
-      {me.guardian && (
-        <section className="rounded-card border border-line bg-white p-6 shadow-soft sm:p-8">
-          <h2 className="text-xl font-semibold text-coal-900">{t.register.guardianTitle}</h2>
-          <p className="mt-1 text-sm text-muted">{t.profileForm.guardianNote}</p>
-          <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-            {[
-              [t.register.guardianName, me.guardian.full_name],
-              [t.register.relationship, me.guardian.relationship],
-              [t.register.guardianPhone, me.guardian.phone],
-              [t.register.guardianEmail, me.guardian.email],
-            ]
-              .filter(([, v]) => v)
-              .map(([k, v]) => (
-                <div key={k}>
-                  <dt className="text-muted">{k}</dt>
-                  <dd className="font-medium text-coal-900">{v}</dd>
-                </div>
-              ))}
-          </dl>
-        </section>
-      )}
+      <GuardianForm initial={me.guardian} minor={isMinor(p.dob)} t={t.profileForm} r={t.register} errors={t.errors} />
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { InjectModel } from "@nestjs/mongoose";
 import jwt from "jsonwebtoken";
 import { Types, type Model } from "mongoose";
-import { EVENT_ACTION_LABELS, eventMove, registrationBlock, type EventAction, type EventActor, type EventStatus } from "@clb/shared/domain/event";
+import { EVENT_ACTION_LABELS, eventMove, registrationBlock, type EventAction, type EventActor, type EventStatus, type RegistrationStatus } from "@clb/shared/domain/event";
 import { env } from "../env";
 import { M, type ApprovalRecord, type ClubEvent, type ClubMembership, type EventRegistration } from "../db/schemas";
 import { RolesService } from "../access/roles.service";
@@ -180,7 +180,7 @@ export class EventsService {
     if (!Types.ObjectId.isValid(regId)) throw new NotFoundException("Không tìm thấy");
     comment = String(comment ?? "").trim().slice(0, 1000);
     if (decision === "reject" && !comment) throw new BadRequestException("Cần ghi lý do từ chối");
-    const from = decision === "confirm" ? ["pending"] : ["pending", "confirmed"];
+    const from: RegistrationStatus[] = decision === "confirm" ? ["pending"] : ["pending", "confirmed"];
     const r = await this.regs
       .findOneAndUpdate({ _id: regId, event_id: e._id, status: { $in: from }, attended_at: null }, { $set: { status: decision === "confirm" ? "confirmed" : "rejected", comment } }, { new: true })
       .lean<EventRegistration>();
