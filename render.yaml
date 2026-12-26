@@ -1,0 +1,44 @@
+# Render Blueprint: New → Blueprint → chọn repo này. Render tự tạo API và tự sinh các khoá generateValue.
+# Khi tạo chỉ phải điền các biến "sync: false". Hướng dẫn: docs/TRIEN-KHAI.md
+services:
+  - type: web
+    name: clb-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm ci --include=dev -w shared -w api && npm run build:shared && npm run build -w api
+    # lần chạy đầu tự tạo Super Admin, 6 CLB và nội dung ban đầu; đã có Super Admin thì bỏ qua
+    startCommand: npm run start:render -w api
+    healthCheckPath: /api/health
+    # chỉ sửa web thì không cần deploy lại API
+    buildFilter:
+      paths:
+        - api/**
+        - shared/**
+        - package.json
+        - package-lock.json
+        - render.yaml
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: JWT_SECRET
+        generateValue: true
+      - key: WEB_SECRET
+        generateValue: true
+      - key: REVALIDATE_SECRET
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "1"
+      - key: NODE_VERSION
+        value: 24.16.0
+      - key: MONGOMS_DISABLE_POSTINSTALL
+        value: "1"

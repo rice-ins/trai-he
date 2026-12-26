@@ -7,6 +7,7 @@
     "build": "nest build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "start": "node dist/main.js",
+    "start:render": "node scripts/seed.mjs --first-run && node dist/main.js",
     "seed": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/seed.mjs",
     "test": "nest build && node scripts/run-tests.mjs",
     "dev:db": "node scripts/dev-db.mjs"
