@@ -15,22 +15,17 @@ Dành cho người vận hành kỹ thuật. Chạy trên máy lập trình: xem
 
 ## 2. Triển khai API trước
 
-1. Tạo cụm Atlas và người dùng cơ sở dữ liệu riêng cho hệ thống này.
-2. Tạo dịch vụ trên Render từ repo này:
-   - Build: `npm install && npm run build:shared && npm run build -w api`
-   - Start: `npm start -w api`
-   - Health check: `/api/health`
-3. Điền biến môi trường theo [`api/.env.example`](../api/.env.example). Bắt buộc: `MONGODB_URI`, `JWT_SECRET`, `WEB_SECRET`, `APP_URL`, `TRUST_PROXY=1`. Nên có: `RESEND_API_KEY`, `MAIL_FROM`, `R2_*`, `CRON_SECRET`.
-4. Chạy lệnh khởi tạo một lần, với `MONGODB_URI` trỏ tới Atlas:
-   ```bash
-   npm run seed -- <email Super Admin> <mật khẩu>
-   ```
-   Lệnh tạo Super Admin, 6 câu lạc bộ, nội dung ban đầu và in ra `REVALIDATE_SECRET`. Chạy lại không tạo trùng.
+1. Tạo cụm Atlas và người dùng cơ sở dữ liệu riêng cho hệ thống này. Chuỗi kết nối phải có tên cơ sở dữ liệu: `...mongodb.net/clb?...`.
+2. Render → New → **Blueprint** → chọn repo này. Render đọc [`render.yaml`](../render.yaml), tự sinh các khoá và chỉ hỏi 3 biến: `MONGODB_URI`, `APP_URL` (địa chỉ web), `ADMIN_EMAIL` (email Super Admin).
+3. Lần chạy đầu, API tự tạo Super Admin, 6 câu lạc bộ và nội dung ban đầu. Mật khẩu Super Admin là `ADMIN_PASSWORD` trong trang Environment của dịch vụ; đăng nhập xong nên đổi mật khẩu. Những lần chạy sau bỏ qua bước này, đổi `ADMIN_PASSWORD` trên Render không đổi mật khẩu đã tạo.
+4. Thêm khi có: `RESEND_API_KEY`, `MAIL_FROM`, `R2_*` (xem [`api/.env.example`](../api/.env.example)).
+
+Quên mật khẩu Super Admin mà chưa có email: chạy `npm run seed -- <email> <mật khẩu mới>` trên máy, với `MONGODB_URI` trỏ tới Atlas.
 
 ## 3. Triển khai web
 
 1. Tạo dự án Vercel, Root Directory `web`, giữ bật "Include source files outside of the Root Directory". Lệnh build mặc định tự build `shared/` trước. Người merge vào `main` phải là tài khoản GitHub thuộc nhóm Vercel, nếu không bản deploy bị chặn.
-2. Điền biến theo [`web/.env.example`](../web/.env.example): `BACKEND_URL` (địa chỉ API), `WEB_SECRET` (giống API), `REVALIDATE_SECRET` (lệnh seed in ra), `NEXT_PUBLIC_SITE_URL`, `SITE_SLUG=clb`.
+2. Điền biến theo [`web/.env.example`](../web/.env.example): `BACKEND_URL` (địa chỉ API), `WEB_SECRET` và `REVALIDATE_SECRET` (chép từ trang Environment trên Render), `NEXT_PUBLIC_SITE_URL`, `SITE_SLUG=clb`.
 3. Đăng nhập `/admin` → Website → Cài đặt site: điền địa chỉ web và địa chỉ làm mới `https://<tên miền>/api/revalidate`, bấm thử.
 
 ### Chỉ đưa web lên trước (chưa có API)

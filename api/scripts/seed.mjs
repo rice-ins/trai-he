@@ -7,6 +7,9 @@
  * - Tạo 6 CLB khởi tạo CLUB01–CLUB06 (SRS 1.3) nếu chưa có
  * - Có WEB_URL → đặt địa chỉ web (CORS) và link cập nhật <WEB_URL>/api/revalidate
  * - Ghi nội dung ban đầu (scripts/sample-content.mjs) vào các mục CHƯA có nội dung — không ghi đè thứ đã sửa
+ * - "--first-run" (Render gọi mỗi lần khởi động): lấy ADMIN_EMAIL, ADMIN_PASSWORD, APP_URL từ biến môi trường;
+ *   đã có Super Admin thì không làm gì, nên không bao giờ đặt lại mật khẩu
+ * - Có biến REVALIDATE_SECRET → dùng làm khoá của site khi tạo mới, thay vì sinh ngẫu nhiên
  * - In khoá revalidate_secret để dán vào biến REVALIDATE_SECRET của web
  */
 import crypto from "node:crypto";
@@ -17,9 +20,14 @@ import { SAMPLE_CLUBS, SAMPLE_ENTRIES } from "./sample-content.mjs";
 
 const { INITIAL_CLUBS } = createRequire(import.meta.url)("@clb/shared/domain/roles");
 
-const [email, password] = process.argv.slice(2);
+const firstRun = process.argv[2] === "--first-run";
+const [email, password] = firstRun ? [process.env.ADMIN_EMAIL, process.env.ADMIN_PASSWORD] : process.argv.slice(2);
+if (firstRun && !email) {
+  console.log("Chưa đặt ADMIN_EMAIL: bỏ qua bước tạo dữ liệu đầu");
+  process.exit(0);
+}
 if (!email || !password || password.length < 8) {
-  console.error("Cách dùng: npm run seed -- <email> <mật-khẩu ≥ 8 ký tự>");
+  console.error(firstRun ? "ADMIN_PASSWORD phải có ít nhất 8 ký tự" : "Cách dùng: npm run seed -- <email> <mật-khẩu ≥ 8 ký tự>");
   process.exit(1);
 }
 if (!process.env.MONGODB_URI) {
@@ -29,8 +37,14 @@ if (!process.env.MONGODB_URI) {
 
 await mongoose.connect(process.env.MONGODB_URI);
 const db = mongoose.connection.db;
+if (firstRun && (await db.collection("role_assignments").findOne({ role: "super_admin" }))) {
+  console.log("Đã có Super Admin: bỏ qua bước tạo dữ liệu đầu");
+  await mongoose.disconnect();
+  process.exit(0);
+}
 const now = new Date();
-const web = (process.env.WEB_URL ?? "http://localhost:3000").replace(/\/$/, "");
+const webUrl = process.env.WEB_URL || (firstRun ? process.env.APP_URL : "");
+const web = (webUrl || "http://localhost:3000").replace(/\/$/, "");
 
 await db.collection("sites").updateOne(
   { slug: "clb" },
@@ -41,13 +55,13 @@ await db.collection("sites").updateOne(
       blueprint: "clb",
       site_url: web,
       revalidate_url: `${web}/api/revalidate`,
-      revalidate_secret: crypto.randomBytes(32).toString("hex"),
+      revalidate_secret: process.env.REVALIDATE_SECRET || crypto.randomBytes(32).toString("hex"),
       created_at: now,
     },
   },
   { upsert: true },
 );
-if (process.env.WEB_URL) {
+if (webUrl) {
   await db.collection("sites").updateOne({ slug: "clb" }, { $set: { site_url: web, revalidate_url: `${web}/api/revalidate` } });
   console.log(`✔ Site clb trỏ tới ${web}`);
 }
@@ -113,5 +127,6 @@ for (const [club_code, text] of Object.entries(SAMPLE_CLUBS)) {
   filled += r.modifiedCount;
 }
 console.log(`✔ Nội dung ban đầu: thêm ${entries} mục trang, điền mô tả ${filled} CLB`);
-console.log(`\nKhoá REVALIDATE_SECRET cho web (web/.env.local):\n  ${site.revalidate_secret}`);
+// trên Render log được lưu lại: không in khoá, xem ở trang Environment
+if (!firstRun) console.log(`\nKhoá REVALIDATE_SECRET cho web (web/.env.local):\n  ${site.revalidate_secret}`);
 await mongoose.disconnect();
