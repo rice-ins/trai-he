@@ -6,7 +6,8 @@ import { getDictionary } from "@/i18n";
 import { isLocale } from "@/i18n/config";
 import { api } from "@/quan-tri/lib/api";
 import { getMe } from "@/lib/account/session";
-import type { MyProject, MyTask } from "@/lib/account/types";
+import { range } from "@/lib/utils/event-time";
+import type { MyEvent, MyProject, MyTask } from "@/lib/account/types";
 import { TaskBadge } from "@/components/account/task-card";
 import { day } from "@/components/projects/project-card";
 import { StatusBadge } from "@/components/account/membership-list";
@@ -21,7 +22,8 @@ export default async function AccountHome({ params }: PageProps<"/[locale]/tai-k
   const me = await getMe(locale);
   if (!me) return null;
   const base = `/${locale}/tai-khoan`;
-  const [tasks, projects] = await Promise.all([api<MyTask[]>("/api/me/tasks"), api<MyProject[]>("/api/me/projects")]);
+  const [tasks, projects, events] = await Promise.all([api<MyTask[]>("/api/me/tasks"), api<MyProject[]>("/api/me/projects"), api<MyEvent[]>("/api/me/events")]);
+  const soon = events.filter((e) => (e.event_status === "approved" || e.event_status === "ongoing") && (e.status === "confirmed" || e.status === "pending")).reverse();
   const running = projects.filter((p) => p.status !== "completed");
   const card = "rounded-card border border-line bg-white p-6 shadow-soft";
 
@@ -129,6 +131,27 @@ export default async function AccountHome({ params }: PageProps<"/[locale]/tai-k
         </section>
       </div>
 
+      {soon.length > 0 && (
+        <section className={card}>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-coal-900">{t.events}</h2>
+            <Link href={`${base}/su-kien`} className="inline-flex items-center gap-1 text-sm font-semibold text-coal-900 hover:underline">
+              {common.readMore} <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </div>
+          <ul className="mt-4 space-y-3">
+            {soon.slice(0, 5).map((e) => (
+              <li key={e.event_code}>
+                <Link href={`/${locale}/su-kien/${e.event_code.toLowerCase()}`} className="font-medium text-coal-800 hover:underline">
+                  {pick(e.name, locale)}
+                </Link>
+                <p className="text-xs text-muted">{range(e.starts_at, e.ends_at, locale)}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section>
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold text-coal-900">
@@ -141,7 +164,6 @@ export default async function AccountHome({ params }: PageProps<"/[locale]/tai-k
         {me.notifications.length === 0 ? <p className={`${card} text-muted`}>{t.noNotifications}</p> : <NoticeList items={me.notifications} locale={locale} />}
       </section>
 
-      <p className="text-sm text-muted">{t.comingSoon}</p>
     </div>
   );
 }

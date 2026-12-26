@@ -56,7 +56,9 @@ export class LibraryService {
     if (q.author) f.authors = String(q.author).slice(0, 200);
     if (q.topic) f.topics = String(q.topic).slice(0, 200);
     const text = String(q.q ?? "").trim().slice(0, 100);
-    if (text) f.search_key = new RegExp(escapeRegex(nameKey(text)));
+    // khớp mọi từ, không cần đúng thứ tự
+    const words = nameKey(text).split(/\s+/).filter(Boolean).slice(0, 10);
+    if (words.length) f.$and = words.map((w) => ({ search_key: new RegExp(escapeRegex(w)) }));
     return f;
   }
 

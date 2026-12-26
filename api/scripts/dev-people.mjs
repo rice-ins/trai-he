@@ -9,6 +9,7 @@ await mongoose.connect(uri);
 const db = mongoose.connection.db;
 const hash = await bcrypt.hash("matkhau123", 10);
 const club = await db.collection("clubs").findOne({ club_code: "CLUB02" });
+const library = await db.collection("clubs").findOneAndUpdate({ club_code: "CLUB03" }, { $set: { manages_library: true } }, { returnDocument: "after" });
 const now = new Date();
 
 async function person(email, name, code, { member, roles = [] }) {
@@ -26,5 +27,6 @@ await person("chunhiem@clb.local", "Phạm Thu Hà", "LUYT-MAU-0001", { member: 
 await person("truongduan@clb.local", "Đỗ Quang Minh", "LUYT-MAU-0002", { member: true });
 await person("thanhvien@clb.local", "Vũ Ngọc Anh", "LUYT-MAU-0003", { member: true });
 await person("riva@clb.local", "Đại diện RIVA", "LUYT-MAU-0004", { member: false, roles: [["riva_rep", "global", null]] });
+await person("thuvien@clb.local", "Bùi Thanh Tâm", "LUYT-MAU-0005", { member: false, roles: [["club_leader", "club", library._id]] });
 await mongoose.disconnect();
 console.log(`Đã tạo trong ${club.name.vi}. Mật khẩu: matkhau123`);

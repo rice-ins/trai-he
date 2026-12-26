@@ -113,7 +113,7 @@ export async function run({ call, check, person, unread, pdf, T, clubList, CRON 
   check("Chủ nhiệm CLB Thư viện mở quản lý được; web biết để hiện menu", (await call(other.token, "GET", "/api/library/items")).status === 200 && (await call(other.token, "GET", "/api/auth/me")).json.library === true && (await call(lead.token, "GET", "/api/auth/me")).json.library === false);
   const cat = (await call(other.token, "POST", "/api/library/categories", { name_vi: "Văn học", name_en: "Literature" })).json.id;
   const B = (await call(other.token, "POST", "/api/library/items", item({ category_id: cat }))).json.id;
-  check("Tìm không dấu theo tên, tác giả, chủ đề", (await call(null, "GET", "/api/v1/library?q=de+men")).json.total === 1 && (await call(null, "GET", "/api/v1/library?q=to+hoai")).json.total === 1 && (await call(null, "GET", `/api/v1/library?category=${cat}&kind=book`)).json.total === 1 && (await call(null, "GET", "/api/v1/library?q=khong+co")).json.total === 0);
+  check("Tìm không dấu theo tên, tác giả, chủ đề", (await call(null, "GET", "/api/v1/library?q=de+men")).json.total === 1 && (await call(null, "GET", "/api/v1/library?q=to+hoai")).json.total === 1 && (await call(null, "GET", "/api/v1/library?q=phieu+to+de")).json.total === 1 && (await call(null, "GET", `/api/v1/library?category=${cat}&kind=book`)).json.total === 1 && (await call(null, "GET", "/api/v1/library?q=khong+co")).json.total === 0);
   check("Thể loại đang dùng thì không xoá được", (await call(other.token, "DELETE", `/api/library/categories/${cat}`)).status === 400);
 
   // mượn trả
