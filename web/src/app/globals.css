@@ -72,3 +72,18 @@
   background-image: radial-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1px);
   background-size: 22px 22px;
 }
+
+/* Nội dung bài viết (Markdown → HTML) */
+@layer components {
+  .prose-article { @apply text-lg leading-relaxed text-coal-700; }
+  .prose-article > * + * { @apply mt-5; }
+  .prose-article h2 { @apply mt-10 text-2xl font-semibold text-coal-900; }
+  .prose-article h3 { @apply mt-8 text-xl font-semibold text-coal-900; }
+  .prose-article strong { @apply font-semibold text-coal-900; }
+  .prose-article a { @apply font-medium text-coal-900 underline decoration-gold-500 decoration-2; }
+  .prose-article ul { @apply list-disc space-y-2 pl-6; }
+  .prose-article ol { @apply list-decimal space-y-2 pl-6; }
+  .prose-article blockquote { @apply border-l-4 border-gold-500 bg-sand px-5 py-3; }
+  .prose-article img { @apply rounded-card; }
+  .prose-article hr { @apply my-10 border-line; }
+}

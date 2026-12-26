@@ -5,7 +5,7 @@ import { ROLE_LABELS } from "@clb/shared/domain/roles";
 import { getMySites, requireUser } from "@/quan-tri/lib/data/session";
 
 /** Tên icon (component lucide không truyền được từ server sang client) */
-export type IconName = "home" | "globe";
+export type IconName = "home" | "globe" | "clubs";
 
 export type NavItem = { href: string; label: string; icon?: IconName; exact?: boolean };
 export type SiteNav = { slug: string; name: string; icon: IconName; url: string; groups: { label: string; items: NavItem[] }[] };
@@ -24,7 +24,7 @@ export const getShellNav = cache(async (): Promise<ShellNav> => {
 
   return {
     user: { name: user.email, role: top ? ROLE_LABELS[top].vi : "Thành viên" },
-    modules: [],
+    modules: user.cms ? [{ title: "Câu lạc bộ", items: [{ href: "/admin/cau-lac-bo", label: "Danh sách CLB", icon: "clubs" }] }] : [],
     sites: sites.map((site) => {
       const blueprint = getBlueprint(site.blueprint);
       const base = `/admin/${site.slug}`;

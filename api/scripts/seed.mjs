@@ -6,12 +6,14 @@
  * - Tạo tài khoản Super Admin (hoặc đặt lại mật khẩu nếu đã có)
  * - Tạo 6 CLB khởi tạo CLUB01–CLUB06 (SRS 1.3) nếu chưa có
  * - Có WEB_URL → đặt địa chỉ web (CORS) và link cập nhật <WEB_URL>/api/revalidate
+ * - Ghi nội dung ban đầu (scripts/sample-content.mjs) vào các mục CHƯA có nội dung — không ghi đè thứ đã sửa
  * - In khoá revalidate_secret để dán vào biến REVALIDATE_SECRET của web
  */
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
+import { SAMPLE_CLUBS, SAMPLE_ENTRIES } from "./sample-content.mjs";
 
 const { INITIAL_CLUBS } = createRequire(import.meta.url)("@clb/shared/domain/roles");
 
@@ -91,5 +93,22 @@ for (const [i, c] of INITIAL_CLUBS.entries()) {
 console.log(`✔ Câu lạc bộ: tạo mới ${created}, đã có ${INITIAL_CLUBS.length - created}`);
 
 const site = await db.collection("sites").findOne({ slug: "clb" });
+
+// nội dung ban đầu: chỉ thêm mục chưa có, chỉ điền mô tả CLB còn trống
+let entries = 0;
+for (const [collection, data] of Object.entries(SAMPLE_ENTRIES)) {
+  const r = await db.collection("entries").updateOne(
+    { site_id: site._id, collection, slug: "_" },
+    { $setOnInsert: { data, sort: 0, published: true, updated_at: now, updated_by: null } },
+    { upsert: true },
+  );
+  entries += r.upsertedCount;
+}
+let filled = 0;
+for (const [club_code, text] of Object.entries(SAMPLE_CLUBS)) {
+  const r = await db.collection("clubs").updateOne({ club_code, "summary.vi": "", "goals.vi": "" }, { $set: { ...text, updated_at: now } });
+  filled += r.modifiedCount;
+}
+console.log(`✔ Nội dung ban đầu: thêm ${entries} mục trang, điền mô tả ${filled} CLB`);
 console.log(`\nKhoá REVALIDATE_SECRET cho web (web/.env.local):\n  ${site.revalidate_secret}`);
 await mongoose.disconnect();
