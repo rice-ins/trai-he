@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ExternalLink, Globe, type LucideIcon } from "lucide-react";
+import { ArrowRight, ExternalLink, Globe, Users, type LucideIcon } from "lucide-react";
 import { getShellNav } from "@/quan-tri/lib/shell-nav";
 import { getMySites } from "@/quan-tri/lib/data/session";
 
@@ -19,6 +19,12 @@ export default async function AdminHome() {
         </h1>
         <p className="mt-1 text-coal-500">Chọn việc cần làm hôm nay.</p>
       </div>
+
+      {nav.modules.length > 0 && (
+        <Module title="Câu lạc bộ" description="Thông tin từng câu lạc bộ, mở / đóng đợt tuyển thành viên, tạm dừng hoặc mở thêm CLB.">
+          <Card href="/admin/cau-lac-bo" icon={Users} title="Danh sách CLB" text="Tên, giới thiệu, lịch sinh hoạt, quyền lợi, trạng thái" />
+        </Module>
+      )}
 
       {sites.length > 0 && (
         <Module title="Website" description="Sửa chữ, ảnh, tin tức trên trang web (tiếng Việt và tiếng Anh). Bấm Lưu là trang web cập nhật ngay.">

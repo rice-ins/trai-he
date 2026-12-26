@@ -13,10 +13,12 @@ import { SiteAccessService } from "./sites/site-access.service";
 import { SitesController } from "./sites/sites.controller";
 import { PublicController } from "./public/public.controller";
 import { ClubsController } from "./clubs/clubs.controller";
+import { ClubsAdminController } from "./clubs/clubs-admin.controller";
+import { RolesService } from "./access/roles.service";
 
 @Module({
   imports: [MongooseModule.forRoot(env.mongoUri), MongooseModule.forFeature(models)],
-  controllers: [AuthController, FilesController, SitesController, PublicController, ClubsController],
-  providers: [RateLimitService, MailService, AuthService, AuthGuard, FilesService, SiteAccessService],
+  controllers: [AuthController, FilesController, SitesController, PublicController, ClubsController, ClubsAdminController],
+  providers: [RateLimitService, MailService, AuthService, AuthGuard, FilesService, SiteAccessService, RolesService],
 })
 export class AppModule {}

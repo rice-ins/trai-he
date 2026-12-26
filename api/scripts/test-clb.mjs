@@ -101,6 +101,30 @@ try {
   await db.collection("clubs").updateOne({ club_code: "CLUB06" }, { $set: { status: "archived" } });
   check("CLB đã ngừng không hiện công khai", (await call(null, "GET", "/api/v1/clubs")).json.length === 5 && (await call(null, "GET", "/api/v1/clubs/sang-tao-khoi-nghiep")).status === 404);
 
+  // ------------------------------------------------------------ quản trị CLB (Super Admin / Ban điều hành)
+  const clubBody = (extra = {}) => ({ club_code: "CLUB07", slug: "the-thao", name: { vi: "CLB Thể thao", en: "Sports Club" }, status: "active", recruiting: true, sort: 7, ...extra });
+  check("Tài khoản thường xem danh sách quản trị CLB → 403", (await call(T.member, "GET", "/api/clubs")).status === 403);
+  check("Tài khoản thường tạo CLB → 403", (await call(T.member, "POST", "/api/clubs", clubBody())).status === 403);
+  check("Chưa đăng nhập tạo CLB → 401", (await call(null, "POST", "/api/clubs", clubBody())).status === 401);
+  r = await call(T.board, "GET", "/api/clubs");
+  check("Ban điều hành thấy cả CLB đã ngừng", r.json.length === 6 && r.json.some((c) => c.status === "archived"), r.json.length);
+  const club1 = r.json.find((c) => c.club_code === "CLUB01");
+  check("Seed điền mô tả ban đầu cho CLB", club1.summary.vi.length > 0 && club1.goals.en.length > 0, club1.summary);
+  r = await call(T.board, "POST", "/api/clubs", clubBody());
+  check("Ban điều hành tạo CLB mới không cần sửa code", r.status === 201 && !!r.json.id, r);
+  const newClub = r.json.id;
+  check("CLB mới hiện công khai", (await call(null, "GET", "/api/v1/clubs/the-thao")).json.name?.en === "Sports Club");
+  check("Trùng mã CLB → 400", (await call(T.board, "POST", "/api/clubs", clubBody({ slug: "the-thao-2" }))).status === 400);
+  check("Thiếu tên tiếng Việt → 400", (await call(T.board, "POST", "/api/clubs", clubBody({ club_code: "CLUB08", slug: "x", name: { vi: "", en: "X" } }))).status === 400);
+  check("Mã đường dẫn sai định dạng → 400", (await call(T.board, "POST", "/api/clubs", clubBody({ club_code: "CLUB08", slug: "Có Dấu" }))).status === 400);
+  r = await call(T.admin, "PATCH", `/api/clubs/${newClub}`, clubBody({ status: "paused", recruiting: false, hack: "x", _id: "000000000000000000000000" }));
+  const saved = await db.collection("clubs").findOne({ club_code: "CLUB07" });
+  check("Sửa CLB: tạm dừng, bỏ trường lạ", r.status === 200 && saved.status === "paused" && saved.recruiting === false && !("hack" in saved) && String(saved._id) === newClub, saved);
+  check("CLB tạm dừng vẫn hiện công khai (kèm trạng thái)", (await call(null, "GET", "/api/v1/clubs/the-thao")).json.status === "paused");
+  await call(T.admin, "PATCH", `/api/clubs/${newClub}`, clubBody({ status: "archived" }));
+  check("CLB ngừng hoạt động ẩn khỏi trang công khai nhưng còn trong dữ liệu", (await call(null, "GET", "/api/v1/clubs/the-thao")).status === 404 && (await call(T.admin, "GET", `/api/clubs/${newClub}`)).json.status === "archived");
+  check("Sửa CLB không tồn tại → 404", (await call(T.admin, "PATCH", "/api/clubs/000000000000000000000000", clubBody({ club_code: "CLUB09", slug: "y" }))).status === 404);
+
   // ------------------------------------------------------------ CMS + phân quyền
   check("Tài khoản thường không thấy site nào", (await call(T.member, "GET", "/api/sites")).json.length === 0);
   check("Tài khoản thường mở site → 404", (await call(T.member, "GET", "/api/sites/clb")).status === 404);
@@ -116,6 +140,7 @@ try {
   check("Thiếu tiêu đề tiếng Việt → 400", r.status === 400, r);
   await call(T.board, "PUT", "/api/sites/clb/entries/news/tin-nhap", { data: { title: { vi: "Nháp", en: "" }, date: "2026-12-26" }, published: false });
   r = await call(null, "GET", "/api/v1/sites/clb/content");
+  check("Seed ghi nội dung ban đầu cho trang chủ, giới thiệu, bảo trợ", r.json.singletons.home?.intro?.title?.vi.length > 0 && r.json.singletons.sponsor?.role?.en.length > 0, Object.keys(r.json.singletons));
   check("Nội dung công khai: có bài đã xuất bản, không có bài ẩn", r.json.singletons.about.mission.en === "Mission" && r.json.collections.news.length === 1 && r.json.collections.news[0].slug === "tin-dau-tien", r.json);
 
   r = await call(T.admin, "PATCH", "/api/sites/clb", { name: "Tên mới" });

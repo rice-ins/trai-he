@@ -40,7 +40,7 @@ export function FilterPills({
           >
             {o.label}
             {o.count !== undefined && (
-              <span className={cn("-ml-0.5 text-xs", active ? "text-coal-300" : "text-muted")}>{o.count}</span>
+              <span className={cn("-ml-0.5 text-xs", active ? "text-coal-900/70" : "text-muted")}>{o.count}</span>
             )}
           </button>
         );
