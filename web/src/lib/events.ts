@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import type { EventStatus, EventType, RegistrationStatus } from "@clb/shared/domain/event";
 import type { I18nText } from "@clb/shared/domain/roles";
-import { api, SESSION_COOKIE } from "@/quan-tri/lib/api";
+import { api, ApiError, SESSION_COOKIE } from "@/quan-tri/lib/api";
 import { backendUrl, CONTENT_TAG } from "@/lib/content/load-bundle";
 
 export type PublicEvent = {
@@ -31,6 +31,9 @@ export const signedIn = async () => !!(await cookies()).get(SESSION_COOKIE)?.val
 /** Gọi API theo tài khoản đang đăng nhập; phiên hỏng / hết hạn → null */
 export async function mineOrNull<T>(path: string): Promise<T | null> {
   if (!(await signedIn())) return null;
-  return api<T>(path).catch(() => null);
+  return api<T>(path).catch((e) => {
+    if (e instanceof ApiError && [401, 403, 404].includes(e.status)) return null;
+    throw e;
+  });
 }
 export type MyRegistration = { status: RegistrationStatus | ""; attended: boolean };

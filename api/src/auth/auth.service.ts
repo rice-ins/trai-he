@@ -30,6 +30,7 @@ export class AuthService {
     @InjectModel(M.LoginCode) private readonly codes: Model<LoginCode>,
     @InjectModel(M.SiteMember) private readonly siteMembers: Model<{ user_id: Types.ObjectId }>,
     @InjectModel(M.RoleAssignment) private readonly roles: Model<{ user_id: Types.ObjectId }>,
+    @InjectModel(M.MemberProfile) private readonly profiles: Model<{ user_id: Types.ObjectId; locale: string }>,
     private readonly mail: MailService,
   ) {}
 
@@ -130,11 +131,12 @@ export class AuthService {
   }
 
   /** Tạo link đặt mật khẩu dùng 1 lần (mời: 7 ngày, quên mật khẩu: 1 giờ) */
-  private async passwordLink(userId: Types.ObjectId, purpose: "invite" | "reset") {
+  /** locale: thành viên mở trang đặt mật khẩu theo ngôn ngữ của mình; bỏ trống = trang của khu quản trị */
+  private async passwordLink(userId: Types.ObjectId, purpose: "invite" | "reset", locale = "") {
     const raw = crypto.randomBytes(32).toString("base64url");
     const hours = purpose === "invite" ? 24 * 7 : 1;
     await this.tokens.create({ token_hash: sha256(raw), user_id: userId, purpose, expires_at: new Date(Date.now() + hours * 3600_000) });
-    return `${env.appUrl}/dat-mat-khau?token=${raw}`;
+    return `${env.appUrl}${locale && `/${locale}`}/dat-mat-khau?token=${raw}`;
   }
 
   /**
@@ -162,8 +164,11 @@ export class AuthService {
   async forgot(email: string) {
     const user = await this.users.findOne({ email: String(email ?? "").trim().toLowerCase() }).lean<UserDoc>();
     if (!user) return;
-    const link = await this.passwordLink(user._id, "reset");
-    await this.mail.send(user.email, `Đặt lại mật khẩu ${BRAND}`, "Bấm nút bên dưới để đặt mật khẩu mới (link có hạn 1 giờ). Nếu bạn không yêu cầu, hãy bỏ qua email này.", link);
+    const profile = await this.profiles.findOne({ user_id: user._id }, { locale: 1 }).lean();
+    const l = !profile ? "" : profile.locale === "en" ? "en" : "vi";
+    const link = await this.passwordLink(user._id, "reset", l);
+    if (l === "en") await this.mail.send(user.email, `Reset your ${BRAND} password`, "Use the button below to set a new password (the link works for 1 hour). If you did not ask for this, ignore this email.", link, { button: "Set password" });
+    else await this.mail.send(user.email, `Đặt lại mật khẩu ${BRAND}`, "Bấm nút bên dưới để đặt mật khẩu mới (link có hạn 1 giờ). Nếu bạn không yêu cầu, hãy bỏ qua email này.", link);
   }
 
   /** Đặt mật khẩu từ link email → đăng nhập luôn */

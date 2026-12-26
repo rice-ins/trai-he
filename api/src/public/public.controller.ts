@@ -8,6 +8,8 @@ import { M, type Site } from "../db/schemas";
 import { RateLimitService } from "../common/rate-limit.service";
 import { clientIp } from "../common/util";
 import { env } from "../env";
+import { RolesService } from "../access/roles.service";
+import { NotificationsService } from "../notify/notifications.service";
 
 type Entry = { collection: string; slug: string; data: Record<string, unknown> };
 
@@ -47,9 +49,11 @@ export class PublicController {
 
   constructor(
     private readonly limits: RateLimitService,
+    private readonly roles: RolesService,
+    private readonly notify: NotificationsService,
     @InjectModel(M.Site) private readonly sites: Model<Site>,
     @InjectModel(M.Entry) private readonly entries: Model<Entry>,
-    @InjectModel(M.Submission) private readonly submissions: Model<{ _id: Types.ObjectId }>,
+    @InjectModel(M.Submission) private readonly submissions: Model<{ _id: Types.ObjectId; site_id: Types.ObjectId; form_type: string; data: Record<string, unknown> }>,
   ) {}
 
   private site(slug: string) {
@@ -138,6 +142,11 @@ export class PublicController {
       this.log.error(e);
       return res.status(500).json({ message: "Hệ thống đang bận, vui lòng thử lại sau." });
     }
+    if (p.formType === "report")
+      await this.notify.send(await this.roles.usersWithGlobal(["super_admin", "board"]), {
+        type: "report.new", link: `/admin/${site.slug}/dang-ky?form=report`,
+        title: { vi: "Có báo cáo / yêu cầu mới cần xử lý", en: "New report or request" }, body: { vi: String(data.message).slice(0, 300), en: String(data.message).slice(0, 300) },
+      });
     return res.json({ ok: true });
   }
 

@@ -71,6 +71,9 @@ const call = async (token, method, path, body, headers = {}) => {
 };
 const login = async (email, password = "matkhau123") => (await call(null, "POST", "/api/auth/login", { email, password }));
 
+/** Nội dung tệp thử có vài byte đầu đúng với loại tệp (API kiểm tra cả nội dung) */
+const bytes = (type) => ({ "image/png": Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 1, 2, 3), "image/jpeg": Uint8Array.of(0xff, 0xd8, 0xff, 0xe0, 1), "application/pdf": "%PDF-1.4 thu" })[type] ?? "x";
+
 let failed = 0;
 const check = (name, ok, detail) => {
   console.log(`${ok ? "✔" : "✘"} ${name}`);
@@ -179,10 +182,14 @@ try {
   // ------------------------------------------------------------ tải file
   const upload = (name, type, token = T.board) => {
     const fd = new FormData();
-    fd.append("file", new Blob(["x"], { type }), name);
+    fd.append("file", new Blob([bytes(type)], { type }), name);
     return call(token, "POST", "/api/sites/clb/media", fd);
   };
   r = await upload("anh.png", "image/png");
+  check("API báo sống khi DB chạy", (await call(null, "GET", "/api/health")).json.ok === true);
+  const fake = new FormData();
+  fake.append("file", new Blob(["MZ chuong trinh"], { type: "application/pdf" }), "hop-dong.pdf");
+  check("Tệp đổi đuôi (nội dung không phải PDF) bị từ chối", (await call(T.board, "POST", "/api/sites/clb/media", fake)).status === 400);
   check("Tải ảnh png", r.status === 201 && r.json.path.startsWith("/files/media/"), r);
   check("Ảnh công khai đọc được", (await fetch(BASE + r.json.path)).status === 200);
   check("Tải file html → 400", (await upload("trang.html", "text/html")).status === 400);
@@ -206,6 +213,11 @@ try {
   const subs = await db.collection("submissions").find({}).toArray();
   check("Bot (ô bẫy) không được lưu, gửi trùng mã không lưu 2 lần", r.json.duplicate === true && subs.length === 2, subs.length);
   check("Chỉ lưu trường đã khai báo", !("website" in subs[0].data) && subs[0].data.fullName === good.fullName, subs[0].data);
+
+  const report = (b) => call(null, "POST", "/api/v1/sites/clb/forms/report", b, web("1.1.1.9"));
+  check("Báo cáo nội dung không cần email; Ban điều hành được báo", (await report({ kind: "noi-dung", page: "/vi/tin-tuc/x", message: "Ảnh chưa xin phép" })).status === 201 && (await call(T.board, "GET", "/api/me/notifications")).json.some((n) => n.type === "report.new"));
+  check("Báo cáo sai loại / thiếu nội dung → 400", (await report({ kind: "khac", message: "x" })).status === 400 && (await report({ kind: "su-co", message: "" })).status === 400);
+  await db.collection("submissions").deleteMany({ form_type: "report" });
 
   // tự đặt x-forwarded-for / x-client-ip (không có khoá) không né được giới hạn 5 lần / phút
   const codes = [];
@@ -345,7 +357,8 @@ try {
   const hoaProfile = await db.collection("member_profiles").findOne({ member_code: /0001$/ });
   check("Thành viên tự sửa hồ sơ; không đổi được mã thành viên hay chủ hồ sơ", r.status === 200 && hoaProfile.school === "Đại học Bách khoa" && hoaProfile.member_code.startsWith("LUYT-") && String(hoaProfile.user_id) === hoaId, hoaProfile);
   check("Hồ sơ sai dữ liệu → mã lỗi", (await call(T.hoa, "PUT", "/api/me/profile", { full_name: "", dob: "x" })).json.code === "fullName");
-  const avatar = (name, type, token) => { const fd = new FormData(); fd.append("file", new Blob(["x"], { type }), name); return call(token, "POST", "/api/me/avatar", fd); };
+  check("Sửa thông tin phụ huynh: thiếu đồng ý → lỗi; đủ thì ghi thời điểm đồng ý mới", (await call(T.hoa, "PUT", "/api/me/guardian", { full_name: "Lê Văn Bố", relationship: "Bố", phone: "0912345678" })).json.code === "guardianConsent" && (await call(T.hoa, "PUT", "/api/me/guardian", { full_name: "Lê Văn Bố", relationship: "Bố", phone: "0912345678", consent: true })).status === 200 && !!(await db.collection("guardians").findOne({ full_name: "Lê Văn Bố" })).consent_at);
+  const avatar = (name, type, token) => { const fd = new FormData(); fd.append("file", new Blob([bytes(type)], { type }), name); return call(token, "POST", "/api/me/avatar", fd); };
   r = await avatar("a.png", "image/png", T.hoa);
   check("Tải ảnh đại diện → link riêng tư có hạn", r.status === 201 && r.json.avatar_url.startsWith("/files/docs/") && (await fetch(BASE + r.json.avatar_url)).status === 200, r);
   check("Ảnh đại diện không nhận PDF / HTML", (await avatar("a.pdf", "application/pdf", T.hoa)).status === 400 && (await avatar("a.html", "text/html", T.hoa)).status === 400);
@@ -395,6 +408,13 @@ try {
   check("Lọc nhật ký theo loại", (await call(T.admin, "GET", "/api/admin/audit?action=role.")).json.every((l) => l.action.startsWith("role.")));
   const leaderRole = (await call(T.admin, "GET", "/api/roles")).json.items.find((i) => i.email === "leader@x.vn");
   check("Gỡ vai trò chủ nhiệm → mất quyền quản lý thành viên ngay", (await call(T.board, "DELETE", `/api/roles/${leaderRole.id}`)).status === 200 && (await call(T.leader, "GET", "/api/members")).status === 403);
+  // --- giới hạn đăng nhập: chặt theo tài khoản, rộng theo mạng
+  const ip = { "x-web-secret": "web-secret", "x-client-ip": "5.5.5.5" };
+  const tries = [];
+  for (let i = 0; i < 12; i++) tries.push((await call(null, "POST", "/api/auth/login", { email: "do-mat-khau@x.vn", password: "sai" }, ip)).status);
+  check("Dò mật khẩu 1 tài khoản bị chặn sau 10 lần", tries.slice(0, 10).every((c) => c === 401) && tries[10] === 429, tries);
+  const crowd = await Promise.all(Array.from({ length: 60 }, (_, i) => call(null, "POST", "/api/auth/login", { email: `nguoi-${i}@x.vn`, password: "x" }, ip)));
+  check("60 người chung một mạng đăng nhập cùng lúc không bị chặn", crowd.every((c) => c.status === 401), crowd.filter((c) => c.status !== 401).length);
   }
 } catch (e) {
   failed++;

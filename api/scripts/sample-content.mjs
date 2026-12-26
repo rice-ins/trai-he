@@ -61,6 +61,52 @@ export const SAMPLE_ENTRIES = {
   },
 };
 
+/**
+ * Bản nháp chính sách quyền riêng tư, mô tả đúng những gì hệ thống đang làm. Chưa được luật sư duyệt:
+ * Ban điều hành cần rà soát theo pháp luật hiện hành (SRS phần 7) và sửa trong Quản trị → Website → Chính sách quyền riêng tư.
+ */
+SAMPLE_ENTRIES.policy = {
+  updated: "2026-12-26",
+  body: i(
+    `## Chúng tôi lưu những gì
+- **Khi đăng ký thành viên:** họ tên, ngày sinh, email, số điện thoại, trường, cấp học, tỉnh/thành phố, lĩnh vực quan tâm, phần giới thiệu. Thành viên dưới 18 tuổi cần thêm họ tên, quan hệ, số điện thoại, email của phụ huynh hoặc người giám hộ và sự đồng ý của họ.
+- **Khi tham gia hoạt động:** câu lạc bộ, dự án, nhiệm vụ, sự kiện đã đăng ký và điểm danh, sách đã mượn, nội dung hồ sơ năng lực và minh chứng bạn tải lên.
+- **Khi đăng nhập và thao tác:** thời điểm và địa chỉ IP trong nhật ký hệ thống, để bảo vệ tài khoản.
+
+## Dùng để làm gì
+Quản lý thành viên, tổ chức hoạt động, xác nhận hồ sơ năng lực và gửi thông báo liên quan. Chúng tôi không bán dữ liệu cá nhân.
+
+## Ai xem được
+- Ban điều hành và ban chủ nhiệm câu lạc bộ bạn tham gia, trong phạm vi công việc.
+- Trang công khai không hiện số điện thoại, email, ngày sinh. Họ tên có thể hiện trong nhóm thực hiện của dự án công khai; đánh giá sách chỉ hiện tên gọi.
+- Hồ sơ năng lực mặc định chỉ bạn xem được. Bạn chọn từng mục để công khai và tắt chia sẻ bất cứ lúc nào. Tệp minh chứng không bao giờ công khai.
+
+## Quyền của bạn
+Bạn có thể xem và sửa thông tin trong khu tài khoản. Để yêu cầu bản sao, sửa hoặc xoá dữ liệu, rút lại sự đồng ý, hoặc báo cáo nội dung không phù hợp, hãy dùng trang [Báo cáo và yêu cầu dữ liệu](/vi/bao-cao). Phụ huynh, người giám hộ có thể gửi yêu cầu thay cho con.
+
+## Cookie
+Trang chỉ dùng cookie cần thiết để giữ đăng nhập và nhớ ngôn ngữ bạn chọn.`,
+    `## What we store
+- **When you register:** full name, date of birth, email, phone number, school, education level, province, interests and introduction. Members under 18 also give a parent or guardian's name, relationship, phone, email and consent.
+- **When you take part:** clubs, projects, tasks, event registrations and attendance, book loans, portfolio items and the evidence you upload.
+- **When you log in and act:** the time and IP address, kept in a system log to protect accounts.
+
+## Why we use it
+To manage membership, run activities, verify portfolios and send related notifications. We do not sell personal data.
+
+## Who can see it
+- The Executive Board and the board of the clubs you belong to, as needed for their work.
+- Public pages never show phone numbers, emails or dates of birth. Full names may appear in the team of a public project; book reviews show a first name only.
+- Your portfolio is private by default. You choose each item to show and can stop sharing at any time. Evidence files are never public.
+
+## Your rights
+You can view and edit your details in your account. To request a copy, correction or deletion of your data, withdraw consent, or report inappropriate content, use the [Report and data request](/en/bao-cao) page. Parents and guardians may write on a child's behalf.
+
+## Cookies
+We only use cookies needed to keep you logged in and remember your language.`,
+  ),
+};
+
 /** Mô tả ngắn và mục tiêu của 6 CLB khởi tạo, theo club_code */
 export const SAMPLE_CLUBS = {
   CLUB01: {

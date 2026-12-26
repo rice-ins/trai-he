@@ -22,6 +22,12 @@ export const PARTNER_KINDS = [
   { value: "chuyen-gia", label: "Chuyên gia" },
 ];
 
+export const REPORT_KINDS = [
+  { value: "noi-dung", label: "Nội dung không phù hợp" },
+  { value: "du-lieu", label: "Yêu cầu về dữ liệu cá nhân (xem, sửa, xoá)" },
+  { value: "su-co", label: "Sự cố, khiếu nại" },
+];
+
 export const clb: Blueprint = {
   name: "clb",
   singletons: {
@@ -93,6 +99,13 @@ export const clb: Blueprint = {
         website: f.url("Website RIVA"),
       },
     },
+    policy: {
+      label: "Chính sách quyền riêng tư",
+      fields: {
+        updated: f.date("Ngày cập nhật"),
+        body: f.i18n("Nội dung", { multiline: true, required: true, description: "Viết bằng Markdown. Nên được người có chuyên môn pháp lý duyệt trước khi vận hành chính thức" }),
+      },
+    },
   },
   collections: {
     news: {
@@ -132,10 +145,20 @@ export const clb: Blueprint = {
         message: f.text("Nội dung", { multiline: true, required: true }),
       },
     },
+    /** Báo cáo nội dung không phù hợp, sự cố, khiếu nại, yêu cầu về dữ liệu cá nhân (SRS phần 7). Email không bắt buộc để ai cũng dám báo */
+    report: {
+      label: "Báo cáo & yêu cầu dữ liệu",
+      fields: {
+        kind: f.select("Loại", REPORT_KINDS),
+        page: f.text("Trang liên quan"),
+        email: f.text("Email", { pattern: { regex: "^$|^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", message: "Email không hợp lệ" } }),
+        message: f.text("Nội dung", { multiline: true, required: true }),
+      },
+    },
   },
   nav: [
     { label: "Trang", items: ["home", "about", "sponsor"] },
     { label: "Nội dung", items: ["news", "partners"] },
-    { label: "Cấu hình", items: ["site"] },
+    { label: "Cấu hình", items: ["site", "policy"] },
   ],
 };

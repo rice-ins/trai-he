@@ -36,13 +36,12 @@ npm test            # chạy API thật trên MongoDB tạm, các phần chạy 
 npm run build
 ```
 
-## Triển khai
+## Tài liệu
 
-- `web/` → Vercel (Root Directory: `web`).
-- `api/` → Render (build: `npm install && npm run build:shared && npm run build -w api`, start: `npm start -w api`). Đặt `TRUST_PROXY=1`.
-- MongoDB Atlas, file trên Cloudflare R2, email qua Resend. 
-- Nhắc hạn nhiệm vụ, sự kiện sắp diễn ra, hạn trả sách: đặt `CRON_SECRET` ở API và hẹn một dịch vụ bên ngoài mỗi ngày gọi `POST <API>/api/cron/reminders` kèm header `x-cron-secret`.
-- Tên biến môi trường: `api/.env.example`, `web/.env.example`.
+- [Cài đặt, triển khai, sao lưu](docs/TRIEN-KHAI.md)
+- [API](docs/API.md) · [Cấu trúc dữ liệu](docs/CO-SO-DU-LIEU.md) · [Thư viện bên thứ ba](docs/THU-VIEN-BEN-THU-BA.md)
+- [Kiểm thử và nghiệm thu](docs/KIEM-THU.md)
+- Hướng dẫn sử dụng: [Super Admin, Ban điều hành](docs/HDSD-SUPER-ADMIN.md) · [Chủ nhiệm](docs/HDSD-CHU-NHIEM.md) · [Đại diện RIVA](docs/HDSD-RIVA.md) · [Thành viên](docs/HDSD-THANH-VIEN.md)
 
 ## Tiến độ theo đợt
 
@@ -52,4 +51,5 @@ npm run build
 - [x] Đợt 3: quản trị CLB theo chủ nhiệm, dự án, kế hoạch, nhiệm vụ, quy trình RIVA xem xét, nhắc hạn
 - [x] Đợt 4: sự kiện (duyệt, sức chứa, QR điểm danh, khảo sát), thư viện mở (mượn trả, tài liệu số, đánh giá)
 - [x] Đợt 5: hồ sơ năng lực, minh chứng, chia sẻ và bản in, phân hệ RIVA, báo cáo
-- [ ] Đợt 6: hoàn thiện, kiểm thử TC01–TC15, tài liệu bàn giao
+- [x] Đợt 6: chính sách riêng tư, báo cáo nội dung, đặt lại mật khẩu song ngữ, bảo mật, kiểm thử TC01–TC15, tài liệu bàn giao
+- [ ] Triển khai thật: cần tài khoản Atlas, R2, Resend, Render, Vercel và tên miền

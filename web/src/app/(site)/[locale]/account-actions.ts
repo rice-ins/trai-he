@@ -87,6 +87,27 @@ export async function saveProfile(input: unknown): Promise<ActionResult> {
   }
 }
 
+export async function saveGuardian(input: unknown): Promise<ActionResult> {
+  try {
+    await api("/api/me/guardian", { method: "PUT", body: input });
+    refresh();
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Đặt mật khẩu từ link trong email → đăng nhập luôn */
+export async function setMemberPassword(token: string, password: string): Promise<ActionResult> {
+  try {
+    const s = await api<Session>("/api/auth/set-password", { method: "POST", body: { token, password } });
+    await setSession(s.token, s.max_age);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
 export async function joinClub(clubId: string): Promise<ActionResult> {
   try {
     await api("/api/me/memberships", { method: "POST", body: { club_id: clubId } });

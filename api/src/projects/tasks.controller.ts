@@ -15,7 +15,7 @@ import { LibraryService } from "../library/library.controller";
 import { ProjectsService } from "./projects.service";
 import { isOverdue } from "./projects.controller";
 
-const OPEN = ["todo", "doing", "review", "changes"];
+const OPEN: TaskStatus[] = ["todo", "doing", "review", "changes"];
 const UPLOAD = { limits: { fileSize: 20 * 1024 * 1024 }, defParamCharset: "utf8" as const };
 
 /** Nhiệm vụ (SRS 3.4C, UI19): người quản lý dự án giao việc và xác nhận; người thực hiện cập nhật tiến độ và gửi sản phẩm */

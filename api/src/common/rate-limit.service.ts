@@ -16,7 +16,7 @@ export class RateLimitService {
       .findOneAndUpdate(
         { _id: key },
         [{ $set: { window_start: { $cond: [fresh, now, "$window_start"] }, count: { $cond: [fresh, 1, { $add: ["$count", 1] }] } } }],
-        { upsert: true, new: true, lean: true },
+        { upsert: true, new: true, lean: true, updatePipeline: true },
       )
       .exec();
     return (doc?.count ?? 1) <= max;

@@ -1,6 +1,6 @@
-import { Controller, ForbiddenException, Get, Query, UseGuards } from "@nestjs/common";
-import { InjectModel } from "@nestjs/mongoose";
-import { Types, type Model } from "mongoose";
+import { Controller, ForbiddenException, Get, Query, ServiceUnavailableException, UseGuards } from "@nestjs/common";
+import { InjectConnection, InjectModel } from "@nestjs/mongoose";
+import { Types, type Connection, type Model } from "mongoose";
 import { todayVN } from "@clb/shared/domain/project";
 import { M, type AuditLog, type Club, type ClubEvent, type ClubMembership, type MemberProfile, type Project } from "../db/schemas";
 import { PortfolioService } from "../portfolio/portfolio.service";
@@ -10,6 +10,19 @@ import { AuthGuard, CurrentUser } from "../auth/auth.guard";
 import type { AuthUser } from "../auth/auth.service";
 import { RolesService } from "../access/roles.service";
 import { escapeRegex, outAll } from "../common/util";
+
+/** Kiểm tra sống cho dịch vụ giám sát (NFR14): 200 khi API và MongoDB đều chạy, 503 khi mất kết nối DB */
+@Controller("api/health")
+export class HealthController {
+  constructor(@InjectConnection() private readonly conn: Connection) {}
+
+  @Get()
+  async health() {
+    const ok = await Promise.race([this.conn.db!.admin().ping().then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), 3000))]).catch(() => false);
+    if (!ok) throw new ServiceUnavailableException("Không kết nối được cơ sở dữ liệu");
+    return { ok: true };
+  }
+}
 
 /** Dashboard quản trị (UI15) và nhật ký hệ thống */
 @Controller("api/admin")

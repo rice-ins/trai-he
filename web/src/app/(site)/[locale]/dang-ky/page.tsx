@@ -28,6 +28,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<"
       <div className="bg-sand">
         <Container className="max-w-3xl py-12 md:py-16">
           <RegisterForm
+            policyLabel={getDictionary(locale).policy.title}
             locale={locale}
             t={t.account.register}
             errors={t.account.errors}

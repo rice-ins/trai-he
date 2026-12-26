@@ -62,7 +62,7 @@ export class RegisterController {
   @Post("register")
   @HttpCode(200)
   async register(@Body() body: unknown, @Req() req: Request) {
-    await this.throttle(`register:${clientIp(req)}`, 10, 900);
+    await this.throttle(`register:${clientIp(req)}`, 100, 900);
     const parsed = registerSchema.safeParse(body ?? {});
     if (!parsed.success) throw fail(400, parsed.error.issues[0]?.message ?? "invalid", "Thông tin chưa hợp lệ, vui lòng kiểm tra lại.");
     const d = parsed.data;
@@ -107,7 +107,7 @@ export class RegisterController {
   @HttpCode(200)
   async resend(@Body() body: { email?: string }, @Req() req: Request) {
     const email = String(body?.email ?? "").trim().toLowerCase();
-    await this.throttle(`resend:${clientIp(req)}`, 5, 900);
+    await this.throttle(`resend:${clientIp(req)}`, 60, 900);
     await this.throttle(`resend:${email}`, 3, 900);
     const user = EMAIL.test(email) ? await this.users.findOne({ email, email_verified_at: null }).lean<UserDoc>() : null;
     const profile = user && (await this.profiles.findOne({ user_id: user._id }, { locale: 1 }).lean());
@@ -120,7 +120,7 @@ export class RegisterController {
   @HttpCode(200)
   async verify(@Body() body: { email?: string; code?: string }, @Req() req: Request) {
     const email = String(body?.email ?? "").trim().toLowerCase();
-    await this.throttle(`verify:${clientIp(req)}`, 20, 900);
+    await this.throttle(`verify:${clientIp(req)}`, 300, 900);
     const user = EMAIL.test(email) ? await this.users.findOne({ email }).lean<UserDoc>() : null;
     const profile = user && (await this.profiles.findOne({ user_id: user._id }).lean<MemberProfile>());
     if (!user || !profile || user.email_verified_at || !(await this.auth.consumeEmailCode(email, String(body?.code ?? "").trim(), await this.siteId()))) {

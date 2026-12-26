@@ -18,7 +18,7 @@ const emptyGuardian = { full_name: "", relationship: "", phone: "", email: "", c
  * Form đăng ký thành viên (UI10, SRS 3.2A). Kiểm tra bằng đúng schema mà API dùng (shared/domain/member.ts);
  * lỗi hiện dưới từng ô theo ngôn ngữ đang xem. Dưới 18 tuổi → hiện thêm phần phụ huynh / người giám hộ.
  */
-export function RegisterForm({ locale, t, errors, clubs, preselected, loginLabel }: { locale: Locale; t: Dictionary["account"]["register"]; errors: Record<string, string>; clubs: ClubOption[]; preselected: string[]; loginLabel: string }) {
+export function RegisterForm({ locale, t, errors, clubs, preselected, loginLabel, policyLabel }: { policyLabel: string; locale: Locale; t: Dictionary["account"]["register"]; errors: Record<string, string>; clubs: ClubOption[]; preselected: string[]; loginLabel: string }) {
   const router = useRouter();
   const [v, setV] = useState<ProfileValues>({ full_name: "", dob: "", phone: "", school: "", level: "", province: "", interests: [], bio: "" });
   const [email, setEmail] = useState("");
@@ -150,7 +150,12 @@ export function RegisterForm({ locale, t, errors, clubs, preselected, loginLabel
       <div className="space-y-4">
         <label className="flex gap-3 text-sm leading-relaxed text-coal-800">
           <input type="checkbox" className="mt-1 size-4 shrink-0 accent-coal-900" checked={consent} aria-invalid={!!err("consent")} onChange={(e) => (setConsent(e.target.checked), clear("consent"))} />
-          {t.consent}
+          <span>
+            {t.consent}{" "}
+            <a href={`/${locale}/chinh-sach`} target="_blank" className="font-semibold underline">
+              {policyLabel}
+            </a>
+          </span>
         </label>
         {err("consent") && <p className="text-sm text-red-600">{err("consent")}</p>}
         {failure && <Alert>{failure}</Alert>}

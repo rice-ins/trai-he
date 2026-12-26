@@ -3,6 +3,7 @@ import { FileInterceptor } from "@nestjs/platform-express";
 import { InjectModel } from "@nestjs/mongoose";
 import { Types, type Model } from "mongoose";
 import { z } from "zod";
+import { BRAND_STATUSES } from "@clb/shared/domain/portfolio";
 import { getBlueprint } from "@clb/shared/blueprints";
 import { fieldsToZod } from "@clb/shared/blueprints/to-zod";
 import { M, type Advisor, type BrandRequest, type Club, type Site } from "../db/schemas";
@@ -129,7 +130,7 @@ export class RivaController {
     const r = await this.roles.of(user.id);
     const all = r.board || r.riva;
     if (!all && !r.managed.length) throw new ForbiddenException("Bạn không có quyền làm việc này");
-    const rows = await this.requests.find({ ...(!all && { club_id: { $in: r.managed } }), ...(["pending", "approved", "declined"].includes(status) && { status }) }).sort({ created_at: -1 }).limit(300).lean<BrandRequest[]>();
+    const rows = await this.requests.find({ ...(!all && { club_id: { $in: r.managed } }), ...((BRAND_STATUSES as readonly string[]).includes(status) && { status: status as (typeof BRAND_STATUSES)[number] }) }).sort({ created_at: -1 }).limit(300).lean<BrandRequest[]>();
     const [clubOf, nameOf, clubs] = await Promise.all([
       this.people.clubs(rows.map((x) => x.club_id)), this.people.names(rows.flatMap((x) => [x.created_by, x.decided_by])),
       this.clubs.find({ status: { $ne: "archived" }, ...(!r.board && { _id: { $in: r.managed } }) }, { name: 1, club_code: 1 }).sort({ sort: 1 }).lean<Club[]>(),
