@@ -29,7 +29,7 @@ Dành cho người vận hành kỹ thuật. Chạy trên máy lập trình: xem
 
 ## 3. Triển khai web
 
-1. Tạo dự án Vercel, Root Directory `web`.
+1. Tạo dự án Vercel, Root Directory `web`, giữ bật "Include source files outside of the Root Directory". Lệnh build mặc định tự build `shared/` trước. Người merge vào `main` phải là tài khoản GitHub thuộc nhóm Vercel, nếu không bản deploy bị chặn.
 2. Điền biến theo [`web/.env.example`](../web/.env.example): `BACKEND_URL` (địa chỉ API), `WEB_SECRET` (giống API), `REVALIDATE_SECRET` (lệnh seed in ra), `NEXT_PUBLIC_SITE_URL`, `SITE_SLUG=clb`.
 3. Đăng nhập `/admin` → Website → Cài đặt site: điền địa chỉ web và địa chỉ làm mới `https://<tên miền>/api/revalidate`, bấm thử.
 
