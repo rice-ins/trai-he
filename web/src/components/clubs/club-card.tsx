@@ -22,7 +22,7 @@ export function ClubCard({ club, locale, t }: { club: Club; locale: Locale; t: D
           // eslint-disable-next-line @next/next/no-img-element
           <img src={club.logo} alt="" className="size-12 rounded-xl object-cover" />
         ) : (
-          <span aria-hidden className="grid size-12 place-items-center rounded-xl bg-coal-900 text-sm font-bold text-gold-500">
+          <span aria-hidden className="grid size-12 place-items-center rounded-xl bg-gold-500 text-sm font-bold text-coal-950">
             {club.club_code.replace(/\D/g, "") || club.club_code.slice(0, 2)}
           </span>
         )}

@@ -55,7 +55,7 @@ export default async function ClubPage({ params }: PageProps<"/[locale]/cau-lac-
         crumbs={[{ href: `/${locale}`, label: t.nav.home }, { href: `/${locale}/cau-lac-bo`, label: t.clubs.title }, { label: name }]}
       >
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <span className="rounded-full border border-white/25 px-3 py-1 text-xs font-semibold tracking-wider">{club.club_code}</span>
+          <span className="rounded-full border border-coal-900/15 px-3 py-1 text-xs font-semibold tracking-wider">{club.club_code}</span>
           <ClubStatus club={club} t={t} />
         </div>
       </PageHero>
@@ -125,9 +125,9 @@ export default async function ClubPage({ params }: PageProps<"/[locale]/cau-lac-
               </ul>
             </div>
           )}
-          <div className="rounded-card bg-coal-900 p-6 text-white">
+          <div className="rounded-card bg-gradient-to-br from-hero-from to-hero-to p-6 text-coal-950 shadow-soft">
             <h2 className="text-xl font-semibold">{t.clubs.howToJoin}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-coal-100">{club.status === "paused" ? t.clubs.pausedNote : open ? t.clubs.howToJoinBody : t.clubs.notRecruiting}</p>
+            <p className="mt-2 text-sm leading-relaxed text-coal-800">{club.status === "paused" ? t.clubs.pausedNote : open ? t.clubs.howToJoinBody : t.clubs.notRecruiting}</p>
             {open && (
               <Button href={`/${locale}/dang-ky?clb=${club.slug}`} className="mt-5 w-full">
                 {t.clubs.joinCta}

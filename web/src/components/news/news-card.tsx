@@ -14,7 +14,7 @@ export function NewsCard({ item, locale, t }: { item: NewsItem; locale: Locale; 
         // eslint-disable-next-line @next/next/no-img-element
         <img src={item.cover} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover" />
       ) : (
-        <div aria-hidden className="aspect-[16/9] w-full bg-coal-900 bg-dots" />
+        <div aria-hidden className="aspect-[16/9] w-full bg-dots" />
       )}
       <div className="flex flex-1 flex-col p-6">
         <p className="text-xs font-semibold tracking-wide text-gold-600 uppercase">

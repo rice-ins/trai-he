@@ -44,30 +44,30 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   return (
     <main>
       {/* Banner */}
-      <section className="relative isolate overflow-hidden bg-coal-900 text-white">
+      <section className="relative isolate overflow-hidden bg-gradient-to-br from-hero-from to-hero-to text-coal-950">
         {banner?.image && (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={banner.image} alt="" className="absolute inset-0 -z-20 size-full object-cover" />
-            <div aria-hidden className="absolute inset-0 -z-10 bg-coal-950/75" />
+            <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-hero-from via-hero-from/90 to-hero-from/50" />
           </>
         )}
         <Container className="py-20 md:py-28">
-          <p className="text-sm font-semibold tracking-[0.18em] text-gold-400 uppercase">{t.brand.club}</p>
+          <p className="text-sm font-semibold tracking-[0.18em] text-gold-700 uppercase">{t.brand.club}</p>
           <h1 className="mt-5 max-w-3xl text-4xl leading-[1.1] font-semibold sm:text-5xl md:text-6xl">
             {bannerTitle ||
               t.brand.tagline.map((line, i) => (
-                <span key={line} className={i === t.brand.tagline.length - 1 ? "block text-gold-500" : "block"}>
+                <span key={line} className={i === t.brand.tagline.length - 1 ? "block text-gold-600" : "block"}>
                   {line}
                 </span>
               ))}
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-coal-100">{(banner && pick(banner.subtitle, locale)) || t.home.intro}</p>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-coal-800">{(banner && pick(banner.subtitle, locale)) || t.home.intro}</p>
           <div className="mt-9 flex flex-wrap gap-3">
             <Button href={bannerCta.href} size="lg">
               {bannerCta.label}
             </Button>
-            <Button href={to("/gioi-thieu")} size="lg" variant="ghostLight">
+            <Button href={to("/gioi-thieu")} size="lg" variant="outline">
               {t.home.aboutLink}
             </Button>
           </div>
