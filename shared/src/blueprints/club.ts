@@ -26,5 +26,6 @@ export const CLUB_FIELDS: Fields = {
   benefits: f.i18n("Quyền lợi thành viên", { multiline: true, description: "Mỗi dòng 1 ý" }),
   status: f.select("Trạng thái hoạt động", CLUB_STATUS_OPTIONS, "active"),
   recruiting: f.checkbox("Đang mở đợt tuyển thành viên", { defaultValue: true }),
+  manages_library: f.checkbox("Phụ trách Thư viện mở", { description: "Ban chủ nhiệm CLB này được quản lý sách, tài liệu, mượn trả và duyệt đánh giá trong Thư viện mở" }),
   sort: f.number("Thứ tự hiển thị", { min: 0 }),
 };

@@ -5,7 +5,7 @@ import { ROLE_LABELS, ROLES } from "@clb/shared/domain/roles";
 import { getMySites, requireUser, type User } from "@/quan-tri/lib/data/session";
 
 /** Tên icon (component lucide không truyền được từ server sang client) */
-export type IconName = "home" | "globe" | "clubs" | "members" | "roles" | "history" | "projects" | "tasks" | "riva";
+export type IconName = "home" | "globe" | "clubs" | "members" | "roles" | "history" | "projects" | "tasks" | "riva" | "events" | "library";
 
 export type NavItem = { href: string; label: string; icon?: IconName; exact?: boolean };
 export type SiteNav = { slug: string; name: string; icon: IconName; url: string; groups: { label: string; items: NavItem[] }[] };
@@ -30,6 +30,8 @@ function staffModules(user: User): ShellNav["modules"] {
     ...(managesMembers(user) ? [{ href: "/admin/cau-lac-bo", label: "Câu lạc bộ", icon: "clubs" as const }] : []),
     ...(projects ? [{ href: "/admin/du-an", label: "Dự án & kế hoạch", icon: "projects" as const }] : []),
     ...(global || has("club_leader", "club_vice", "project_lead") ? [{ href: "/admin/nhiem-vu", label: "Nhiệm vụ", icon: "tasks" as const }] : []),
+    ...(managesMembers(user) || user.owns_events ? [{ href: "/admin/su-kien", label: "Sự kiện", icon: "events" as const }] : []),
+    ...(user.library ? [{ href: "/admin/thu-vien", label: "Thư viện mở", icon: "library" as const }] : []),
     ...(has("riva_rep") ? [{ href: "/admin/du-an?riva=pending", label: "Chờ RIVA xem xét", icon: "riva" as const }] : []),
   ];
   const system: NavItem[] = global

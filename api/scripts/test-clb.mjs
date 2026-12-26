@@ -1,12 +1,13 @@
-// npm run test -w api — chạy API thật trên 1 MongoDB tạm (trong bộ nhớ), thử các luồng và phân quyền, rồi xoá.
+// node scripts/test-clb.mjs [phần] [cổng] — chạy API thật trên 1 MongoDB tạm (trong bộ nhớ), thử các luồng và phân quyền, rồi xoá.
+// phần: nen (mặc định: Đợt 0–2), dot3, dot4, dot5. `npm test` chạy mọi phần cùng lúc (scripts/run-tests.mjs).
 // Không cần cài MongoDB, không đụng tới database thật. Lỗi → thoát mã 1.
 import { spawn, spawnSync } from "node:child_process";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { testDot3 } from "./test-dot3.mjs";
 
-const PORT = 4111;
+const SUITE = process.argv[2] ?? "nen";
+const PORT = Number(process.argv[3] ?? 4111);
 const BASE = `http://127.0.0.1:${PORT}`;
 const APP = "http://localhost:3000";
 const ADMIN = { email: "admin@x.vn", password: "matkhau123" };
@@ -84,6 +85,30 @@ try {
   const a = await login(ADMIN.email);
   check("Super Admin đăng nhập được", a.status === 200 && !!a.json.token, a);
   const T = { admin: a.json.token, board: (await login("board@x.vn")).json.token, member: (await login("member@x.vn")).json.token };
+  if (SUITE !== "nen") {
+    const { run } = await import(`./test-${SUITE}.mjs`);
+    const clubList = (await call(T.admin, "GET", "/api/clubs")).json.filter((c) => c.status === "active");
+    // tạo nhanh 1 tài khoản đã có hồ sơ; clubs = CLB đang hoạt động; roles = [[vai trò, phạm vi, id]]
+    let seq = 0;
+    const id = (v) => new mongoose.Types.ObjectId(v);
+    const person = async (email, name, clubs = [], roles = []) => {
+      const uid = await mk(email);
+      await db.collection("member_profiles").insertOne({ user_id: uid, member_code: `LUYT-T-${++seq}`, full_name: name, name_key: name.toLowerCase(), school: "THPT Thử", level: "thpt", province: "Hà Nội", locale: "vi", created_at: new Date() });
+      for (const c of clubs) {
+        await db.collection("club_memberships").insertOne({ user_id: uid, club_id: id(c), status: "active", created_at: new Date() });
+        await db.collection("role_assignments").insertOne({ user_id: uid, role: "member", scope: "club", scope_id: id(c) });
+      }
+      for (const [role, scope, sid] of roles) await db.collection("role_assignments").insertOne({ user_id: uid, role, scope, scope_id: sid ? id(sid) : null });
+      return { id: String(uid), token: (await login(email)).json.token };
+    };
+    const unread = async (p, type) => (await call(p.token ?? p, "GET", "/api/me/notifications?limit=200")).json.filter((n) => n.type === type).length;
+    const pdf = (name = "tep.pdf", type = "application/pdf") => {
+      const fd = new FormData();
+      fd.append("file", new Blob(["%PDF-1.4 thu"], { type }), name);
+      return fd;
+    };
+    await run({ call, check, login, db, mk, person, unread, pdf, id, T, clubList, BASE, CRON: "cron-secret" });
+  } else {
   check("Sai mật khẩu → 401", (await login(ADMIN.email, "sai-mat-khau")).status === 401);
   check("Tài khoản bị khoá → 401", (await login("locked@x.vn")).status === 401);
   check("Chưa đăng nhập → 401", (await call(null, "GET", "/api/auth/me")).status === 401);
@@ -370,7 +395,7 @@ try {
   check("Lọc nhật ký theo loại", (await call(T.admin, "GET", "/api/admin/audit?action=role.")).json.every((l) => l.action.startsWith("role.")));
   const leaderRole = (await call(T.admin, "GET", "/api/roles")).json.items.find((i) => i.email === "leader@x.vn");
   check("Gỡ vai trò chủ nhiệm → mất quyền quản lý thành viên ngay", (await call(T.board, "DELETE", `/api/roles/${leaderRole.id}`)).status === 200 && (await call(T.leader, "GET", "/api/members")).status === 403);
-  await testDot3({ call, check, login, db, mk, T, clubList, CRON: "cron-secret" });
+  }
 } catch (e) {
   failed++;
   console.log(e, "\n", logs);

@@ -14,6 +14,10 @@ export type User = {
   staff: boolean;
   /** quyền sửa nội dung website */
   cms: "owner" | "editor" | null;
+  /** đang phụ trách ít nhất 1 sự kiện */
+  owns_events: boolean;
+  /** được quản lý Thư viện mở */
+  library: boolean;
 };
 
 /** Người đang đăng nhập (chưa đăng nhập / phiên hết hạn → về /login) */

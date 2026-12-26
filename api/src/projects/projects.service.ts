@@ -5,9 +5,10 @@ import {
   PROJECT_ACTION_LABELS, PROJECT_KIND_LABELS, PROJECT_LABELS, projectMove, taskMove,
   type ProjectAction, type ProjectActor, type ProjectStatus, type TaskAction, type TaskActor, type TaskStatus,
 } from "@clb/shared/domain/project";
-import { M, type ApprovalRecord, type MemberProfile, type Project, type ProjectMember, type Task, type TaskUpdate, type User } from "../db/schemas";
+import { M, type ApprovalRecord, type Project, type ProjectMember, type Task, type TaskUpdate } from "../db/schemas";
 import { RolesService } from "../access/roles.service";
 import { AuditService } from "../audit/audit.service";
+import { PeopleService } from "../common/people.service";
 import { NotificationsService } from "../notify/notifications.service";
 import type { AuthUser } from "../auth/auth.service";
 
@@ -34,26 +35,16 @@ export class ProjectsService {
     private readonly roles: RolesService,
     private readonly audit: AuditService,
     private readonly notify: NotificationsService,
+    private readonly people: PeopleService,
     @InjectModel(M.Project) private readonly projects: Model<Project>,
     @InjectModel(M.ProjectMember) private readonly members: Model<ProjectMember>,
     @InjectModel(M.Task) private readonly tasks: Model<Task>,
     @InjectModel(M.TaskUpdate) private readonly updates: Model<TaskUpdate>,
     @InjectModel(M.ApprovalRecord) private readonly records: Model<ApprovalRecord>,
-    @InjectModel(M.MemberProfile) private readonly profiles: Model<MemberProfile>,
-    @InjectModel(M.User) private readonly users: Model<User & { _id: Types.ObjectId }>,
   ) {}
 
-  /** Tên hiển thị của nhiều người: họ tên trong hồ sơ, chưa có hồ sơ thì dùng email */
-  async names(ids: (Types.ObjectId | null | undefined)[]) {
-    const list = uniq(ids);
-    const [ps, us] = await Promise.all([
-      this.profiles.find({ user_id: { $in: list } }, { user_id: 1, full_name: 1, member_code: 1 }).lean(),
-      this.users.find({ _id: { $in: list } }, { email: 1 }).lean(),
-    ]);
-    const map = new Map<string, { id: string; name: string; code: string }>();
-    for (const u of us) map.set(String(u._id), { id: String(u._id), name: u.email, code: "" });
-    for (const p of ps) map.set(String(p.user_id), { id: String(p.user_id), name: p.full_name, code: p.member_code ?? "" });
-    return (id: Types.ObjectId | null | undefined) => (id ? (map.get(String(id)) ?? { id: String(id), name: "", code: "" }) : null);
+  names(ids: (Types.ObjectId | null | undefined)[]) {
+    return this.people.names(ids);
   }
 
   async access(user: AuthUser, p: Pick<Project, "_id" | "club_id" | "partner_club_ids" | "lead_id" | "advisor_id" | "riva_status">): Promise<ProjectAccess> {

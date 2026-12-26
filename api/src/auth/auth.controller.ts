@@ -6,6 +6,7 @@ import { cmsRoleOf, STAFF_ROLES, type Role } from "@clb/shared/domain/roles";
 import { clientIp } from "../common/util";
 import { M } from "../db/schemas";
 import { RateLimitService } from "../common/rate-limit.service";
+import { LibraryService } from "../library/library.controller";
 import { AuditService } from "../audit/audit.service";
 import { AuthGuard, CurrentUser } from "./auth.guard";
 import { AuthService, type AuthUser } from "./auth.service";
@@ -18,6 +19,8 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly limits: RateLimitService,
     private readonly audit: AuditService,
+    private readonly library: LibraryService,
+    @InjectModel(M.Event) private readonly events: Model<{ owner_id: Types.ObjectId }>,
     @InjectModel(M.RoleAssignment) private readonly roles: Model<{ role: Role; scope: string; scope_id: Types.ObjectId | null }>,
   ) {}
 
@@ -72,6 +75,8 @@ export class AuthController {
     const rows = await this.roles.find({ user_id: new Types.ObjectId(user.id) }, { role: 1, scope: 1, scope_id: 1 }).lean();
     const roles = rows.map((r) => ({ role: r.role, scope: r.scope, scope_id: r.scope_id ? String(r.scope_id) : null }));
     const names = roles.map((r) => r.role);
-    return { ...user, roles, staff: names.some((r) => STAFF_ROLES.includes(r)), cms: cmsRoleOf(names) ?? null };
+    // người được giao phụ trách 1 sự kiện cần vào khu quản trị dù chỉ là thành viên
+    const [events, library] = await Promise.all([this.events.exists({ owner_id: new Types.ObjectId(user.id) }), this.library.canManage(user.id)]);
+    return { ...user, roles, staff: !!events || names.some((r) => STAFF_ROLES.includes(r)), cms: cmsRoleOf(names) ?? null, owns_events: !!events, library };
   }
 }

@@ -13,7 +13,7 @@ const isActive = (path: string, href: string) => (href.split("/").length <= 2 ? 
 export function DesktopNav({ links }: { links: NavLink[] }) {
   const path = usePathname();
   return (
-    <nav aria-label="Menu" className="hidden items-center gap-0.5 min-[1340px]:flex">
+    <nav aria-label="Menu" className="hidden items-center min-[1340px]:flex">
       {links.map((l) => {
         const active = isActive(path, l.href);
         return (
@@ -21,7 +21,7 @@ export function DesktopNav({ links }: { links: NavLink[] }) {
             key={l.href}
             href={l.href}
             aria-current={active ? "page" : undefined}
-            className={cn("rounded-full px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors", active ? "bg-sand text-coal-950" : "text-coal-700 hover:text-coal-950")}
+            className={cn("rounded-full px-2.5 py-2 text-sm font-medium whitespace-nowrap transition-colors", active ? "bg-sand text-coal-950" : "text-coal-700 hover:text-coal-950")}
           >
             {l.label}
           </Link>

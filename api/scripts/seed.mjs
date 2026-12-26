@@ -81,6 +81,7 @@ for (const [i, c] of INITIAL_CLUBS.entries()) {
         summary: blank, description: blank, goals: blank, audience: blank, location: blank, schedule: blank, requirements: blank, benefits: blank,
         status: "active",
         recruiting: true,
+        manages_library: c.club_code === "CLUB03",
         sort: i,
         created_at: now,
         updated_at: now,

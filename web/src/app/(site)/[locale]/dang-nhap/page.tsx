@@ -15,7 +15,7 @@ export default async function LoginPage({ params, searchParams }: PageProps<"/[l
   const home = `/${locale}/tai-khoan`;
   return (
     <AuthCard title={t.account.login.title} lead={t.account.login.lead}>
-      <MemberLoginForm locale={locale} next={typeof next === "string" && next.startsWith(home) ? next : home} t={t.account.login} errors={t.account.errors} registerLabel={t.nav.register} />
+      <MemberLoginForm locale={locale} next={typeof next === "string" && next.startsWith(`/${locale}/`) ? next : home} t={t.account.login} errors={t.account.errors} registerLabel={t.nav.register} />
     </AuthCard>
   );
 }

@@ -1,18 +1,20 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, BadgeCheck, ExternalLink, FolderKanban, Globe, History, ListChecks, Shapes, ShieldCheck, Users, type LucideIcon } from "lucide-react";
+import { ArrowRight, BadgeCheck, CalendarDays, LibraryBig, ExternalLink, FolderKanban, Globe, History, ListChecks, Shapes, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 import { apiMaybe } from "@/quan-tri/lib/api";
 import { getShellNav, managesMembers } from "@/quan-tri/lib/shell-nav";
 import { getMySites, requireUser } from "@/quan-tri/lib/data/session";
 
 export const metadata = { title: "Trang chủ" };
 
-type Dashboard = { members: boolean; projects: { running: number; overdue: number; board_review: number; riva_pending: number; reporting: number }; all: boolean; total_members: number; active_members: number; new_members: number; pending: number; by_club: { id: string; name: string; club_code: string; active: number; pending: number }[] };
+type Dashboard = { members: boolean; events: { upcoming: number; pending: number }; projects: { running: number; overdue: number; board_review: number; riva_pending: number; reporting: number }; all: boolean; total_members: number; active_members: number; new_members: number; pending: number; by_club: { id: string; name: string; club_code: string; active: number; pending: number }[] };
 const CARDS: Record<string, { icon: LucideIcon; text: string }> = {
   "/admin/thanh-vien": { icon: Users, text: "Tìm, lọc, duyệt yêu cầu tham gia, xuất Excel" },
   "/admin/cau-lac-bo": { icon: Shapes, text: "Thông tin từng CLB, mở / đóng đợt tuyển, tạm dừng" },
   "/admin/du-an": { icon: FolderKanban, text: "Đề xuất, xem xét, triển khai, báo cáo và nghiệm thu" },
   "/admin/nhiem-vu": { icon: ListChecks, text: "Giao việc, theo dõi hạn, xác nhận sản phẩm" },
+  "/admin/su-kien": { icon: CalendarDays, text: "Tạo, duyệt, đăng ký, điểm danh QR, khảo sát" },
+  "/admin/thu-vien": { icon: LibraryBig, text: "Sách, tài liệu, mượn trả, duyệt đánh giá" },
   "/admin/du-an?riva=pending": { icon: BadgeCheck, text: "Dự án và kế hoạch được gửi RIVA xem xét" },
   "/admin/phan-quyen": { icon: ShieldCheck, text: "Ban chủ nhiệm, cố vấn, vai trò toàn hệ thống" },
   "/admin/nhat-ky": { icon: History, text: "Đăng nhập, phê duyệt, thay đổi quyền" },
@@ -79,8 +81,18 @@ export default async function AdminHome() {
         </section>
       )}
 
+      {all && (all.members || user.owns_events) && (
+        <section className="space-y-3">
+          <h2 className="font-semibold text-coal-900">Sự kiện</h2>
+          <dl className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+            <Stat label="Sắp và đang diễn ra" value={all.events.upcoming} href="/admin/su-kien" />
+            <Stat label="Chờ duyệt" value={all.events.pending} href={all.events.pending ? "/admin/su-kien?trang-thai=pending" : undefined} highlight={all.events.pending > 0 && !!user.cms} />
+          </dl>
+        </section>
+      )}
+
       {items.length > 0 && (
-        <Module title="Việc cần làm" description="Sự kiện, thư viện và hồ sơ năng lực sẽ có ở đây khi các phần đó được mở.">
+        <Module title="Việc cần làm" description="Bấm vào từng phần để xem và xử lý.">
           {items.filter((i) => CARDS[i.href]).map((i) => (
             <Card key={i.href} href={i.href} icon={CARDS[i.href].icon} title={i.label} text={CARDS[i.href].text} />
           ))}

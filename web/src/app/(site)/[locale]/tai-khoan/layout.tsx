@@ -52,6 +52,8 @@ export default async function AccountLayout({ children, params }: LayoutProps<"/
               { href: `${base}/cau-lac-bo`, label: t.clubs },
               { href: `${base}/du-an`, label: t.projects },
               { href: `${base}/nhiem-vu`, label: t.tasks },
+              { href: `${base}/su-kien`, label: t.events },
+              { href: `${base}/thu-vien`, label: t.loans },
               { href: `${base}/thong-bao`, label: t.notifications, badge: me.unread },
               { href: `${base}/cai-dat`, label: t.settings },
             ]}

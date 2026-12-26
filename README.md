@@ -32,7 +32,7 @@ Sửa code trong `shared/` thì chạy thêm `npm run dev:shared` để tự bui
 
 ```bash
 npm run typecheck   # shared + api + web
-npm test            # chạy API thật trên MongoDB tạm: đăng nhập, phân quyền, CMS, tải file, form
+npm test            # chạy API thật trên MongoDB tạm, các phần chạy song song (1 phần: node scripts/run-tests.mjs dot4 trong api/)
 npm run build
 ```
 
@@ -41,7 +41,7 @@ npm run build
 - `web/` → Vercel (Root Directory: `web`).
 - `api/` → Render (build: `npm install && npm run build:shared && npm run build -w api`, start: `npm start -w api`). Đặt `TRUST_PROXY=1`.
 - MongoDB Atlas, file trên Cloudflare R2, email qua Resend. 
-- Nhắc hạn nhiệm vụ: đặt `CRON_SECRET` ở API và hẹn một dịch vụ bên ngoài mỗi ngày gọi `POST <API>/api/cron/reminders` kèm header `x-cron-secret`.
+- Nhắc hạn nhiệm vụ, sự kiện sắp diễn ra, hạn trả sách: đặt `CRON_SECRET` ở API và hẹn một dịch vụ bên ngoài mỗi ngày gọi `POST <API>/api/cron/reminders` kèm header `x-cron-secret`.
 - Tên biến môi trường: `api/.env.example`, `web/.env.example`.
 
 ## Tiến độ theo đợt
@@ -50,6 +50,6 @@ npm run build
 - [x] Đợt 1: website công khai (giới thiệu, CLB, tin tức, đối tác & bảo trợ, liên hệ), quản trị thông tin CLB
 - [x] Đợt 2: đăng ký thành viên, xác thực email, duyệt tham gia CLB, thông báo, quản lý thành viên, phân quyền, nhật ký
 - [x] Đợt 3: quản trị CLB theo chủ nhiệm, dự án, kế hoạch, nhiệm vụ, quy trình RIVA xem xét, nhắc hạn
-- [ ] Đợt 4: sự kiện (sức chứa, QR điểm danh), thư viện mở
+- [x] Đợt 4: sự kiện (duyệt, sức chứa, QR điểm danh, khảo sát), thư viện mở (mượn trả, tài liệu số, đánh giá)
 - [ ] Đợt 5: hồ sơ năng lực, minh chứng, phân hệ RIVA, báo cáo
 - [ ] Đợt 6: hoàn thiện, kiểm thử TC01–TC15, tài liệu bàn giao

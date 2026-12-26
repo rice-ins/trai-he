@@ -5,6 +5,8 @@ import { t as pick } from "@clb/shared/domain/roles";
 import { getDictionary } from "@/i18n";
 import { isLocale, LOCALES } from "@/i18n/config";
 import { getClubs } from "@/lib/clubs";
+import { getEvents, isUpcoming } from "@/lib/events";
+import { getProjects } from "@/lib/projects";
 import { getHome, getNews, getPartners, getSponsor } from "@/lib/content/get";
 import { localHref, paragraphs } from "@/lib/utils/text";
 import { Button } from "@/components/ui/button";
@@ -12,6 +14,8 @@ import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ClubCard } from "@/components/clubs/club-card";
+import { EventCard } from "@/components/events/event-card";
+import { ProjectCard } from "@/components/projects/project-card";
 import { NewsCard } from "@/components/news/news-card";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]">) {
@@ -20,14 +24,15 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">) {
 }
 
 /**
- * Trang chủ (UI01, SRS 4.3): banner, giới thiệu, các CLB, tin hoạt động, câu chuyện thành viên, đơn vị bảo trợ, đối tác, lời mời tham gia.
- * Khối "dự án nổi bật" và "sự kiện sắp diễn ra" thêm khi có phân hệ dự án / sự kiện (Đợt 3, 4).
+ * Trang chủ (UI01, SRS 4.3): banner, giới thiệu, các CLB, dự án nổi bật, sự kiện sắp diễn ra, tin hoạt động, câu chuyện thành viên,
+ * đơn vị bảo trợ, đối tác, lời mời tham gia. Khối nào chưa có dữ liệu thì ẩn.
  */
 export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = getDictionary(locale);
-  const [home, clubs, news, partners, sponsor] = await Promise.all([getHome(), getClubs(), getNews(), getPartners(), getSponsor()]);
+  const [home, clubs, news, partners, sponsor, projects, events] = await Promise.all([getHome(), getClubs(), getNews(), getPartners(), getSponsor(), getProjects(), getEvents()]);
+  const upcoming = events.filter(isUpcoming).reverse().slice(0, 3);
   const to = (path: string) => `/${locale}${path}`;
 
   const banner = home.banners[0];
@@ -137,6 +142,40 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
           </ul>
         )}
       </Section>
+
+      {/* Dự án nổi bật */}
+      {projects.length > 0 && (
+        <Section>
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <SectionHeading title={t.projects.featured} description={t.projects.featuredLead} />
+            <Button href={to("/du-an")} variant="outline">
+              {t.common.viewAll}
+            </Button>
+          </div>
+          <ul className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {projects.slice(0, 3).map((p) => (
+              <ProjectCard key={p.project_code} item={p} locale={locale} />
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {/* Sự kiện sắp diễn ra */}
+      {upcoming.length > 0 && (
+        <Section tone="sand">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <SectionHeading title={t.events.featured} description={t.events.lead} />
+            <Button href={to("/su-kien")} variant="outline">
+              {t.common.viewAll}
+            </Button>
+          </div>
+          <ul className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {upcoming.map((e) => (
+              <EventCard key={e.event_code} item={e} locale={locale} t={t.events} />
+            ))}
+          </ul>
+        </Section>
+      )}
 
       {/* Tin hoạt động */}
       {news.length > 0 && (
