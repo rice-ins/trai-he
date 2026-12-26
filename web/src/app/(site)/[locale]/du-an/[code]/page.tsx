@@ -29,7 +29,7 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/du-an
 
   return (
     <main>
-      <PageHero title={pick(p.name, locale)} crumbLabel={d.nav.breadcrumb} crumbs={[{ href: `/${locale}`, label: d.nav.home }, { href: `/${locale}/du-an`, label: t.title }, { label: p.project_code }]}>
+      <PageHero image={p.cover || undefined} title={pick(p.name, locale)} crumbLabel={d.nav.breadcrumb} crumbs={[{ href: `/${locale}`, label: d.nav.home }, { href: `/${locale}/du-an`, label: t.title }, { label: p.project_code }]}>
         <div className="mt-5">
           <ProjectStatusBadge status={p.status} locale={locale} />
         </div>

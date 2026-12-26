@@ -191,7 +191,7 @@ export class ProjectsController {
     const live = tasks.filter((t) => t.status !== "cancelled");
     return {
       id: String(p._id), project_code: p.project_code, kind: p.kind, name: p.name, club: clubOf(p.club_id), partner_clubs: p.partner_club_ids.map(clubOf),
-      lead: nameOf(p.lead_id), advisor: nameOf(p.advisor_id), goals: p.goals, content: p.content, beneficiaries: p.beneficiaries, start_date: p.start_date, end_date: p.end_date,
+      lead: nameOf(p.lead_id), advisor: nameOf(p.advisor_id), goals: p.goals, content: p.content, beneficiaries: p.beneficiaries, cover: p.cover, start_date: p.start_date, end_date: p.end_date,
       budget: p.budget, outputs: p.outputs, visibility: p.visibility, needs_riva_review: p.needs_riva_review, status, riva_status: p.riva_status,
       last_comment: p.last_comment, riva_comment: p.riva_comment, result: p.result, completed_at: p.completed_at, created_at: p.created_at, overdue: isOverdue(p),
       attachments: p.attachments.map((a) => ({ file_id: a.file_id, name: a.name, url: this.files.signDocLink(a.file_id) })),
@@ -287,6 +287,20 @@ export class ProjectsController {
     return { ok: true, file_id };
   }
 
+  /** Ảnh bìa hiện trên trang công khai */
+  @Post(":id/cover")
+  @UseInterceptors(FileInterceptor("file", { limits: { fileSize: 10 * 1024 * 1024 }, defParamCharset: "utf8" }))
+  async cover(@Param("id") id: string, @UploadedFile() file: Express.Multer.File | undefined, @CurrentUser() user: AuthUser) {
+    const { p, access } = await this.service.load(id, user);
+    if (!access.actors.includes("lead") && !access.actors.includes("board")) throw new ForbiddenException("Bạn không có quyền làm việc này");
+    if (!file) throw new BadRequestException("Chưa chọn ảnh");
+    FilesService.assertAllowed(file, "media");
+    if (!file.mimetype.startsWith("image/")) throw new BadRequestException("Ảnh bìa phải là ảnh");
+    const fid = await this.files.upload("media", file, { project: String(p._id), uploaded_by: user.id });
+    await this.projects.updateOne({ _id: p._id }, { cover: `/files/media/${fid}/${FilesService.safeName(file.originalname)}` });
+    return { ok: true };
+  }
+
   @Delete(":id/files/:fileId")
   async removeFile(@Param() q: { id: string; fileId: string }, @CurrentUser() user: AuthUser) {
     const p = await this.manageable(q.id, user);
@@ -313,7 +327,7 @@ export class PublicProjectsController {
   private async card(rows: Project[]) {
     const clubs = await this.clubs.find({ _id: { $in: rows.map((r) => r.club_id) } }, { name: 1, slug: 1 }).lean<Club[]>();
     const clubOf = new Map(clubs.map((c) => [String(c._id), { name: c.name, slug: c.slug }]));
-    return rows.map((p) => ({ project_code: p.project_code, name: p.name, club: clubOf.get(String(p.club_id)) ?? null, goals: p.goals, start_date: p.start_date, end_date: p.end_date, status: p.status }));
+    return rows.map((p) => ({ project_code: p.project_code, name: p.name, club: clubOf.get(String(p.club_id)) ?? null, goals: p.goals, cover: p.cover, start_date: p.start_date, end_date: p.end_date, status: p.status }));
   }
 
   @Get()

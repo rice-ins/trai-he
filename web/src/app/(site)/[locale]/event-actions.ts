@@ -2,7 +2,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { api, ApiError } from "@/quan-tri/lib/api";
-import { CONTENT_TAG } from "@/lib/content/load-bundle";
+import { CONTENT_TAG } from "@/lib/public-api";
 
 /** Thao tác của khách / thành viên với sự kiện và thư viện. Lỗi trả về MÃ để hiện đúng ngôn ngữ */
 type Result = { ok: true; status?: string; already?: boolean } | { ok: false; code: string };

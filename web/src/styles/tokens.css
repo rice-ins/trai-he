@@ -1,26 +1,27 @@
 /*
  * DESIGN TOKENS — một nguồn duy nhất cho cả website công khai (globals.css) và khu quản trị (quan-tri.css).
- * Tone màu theo website RIVA du học (người dùng chọn ngày 26/12/2026, thay cho Navy – Golden trong phụ lục SRS): vàng RIVA + trắng, chữ đen ấm.
- * - coal: đen ấm trung tính cho chữ và nút tối
- * - gold: vàng RIVA (#fdb913) cho nút, điểm nhấn — 600/700 đậm hơn để làm chữ trên nền trắng
+ * Tone màu theo yêu cầu ngày 26/12/2026: tươi sáng, tinh thần tình nguyện, giữ trắng – xanh – vàng của logo RIVA
+ * (xanh #0866b2, vàng #fdb913; xanh trời #75c2fa lấy từ trang chính của RIVA). Thay cho Navy – Golden trong phụ lục SRS.
+ * - coal: thang xanh đậm cho chữ và viền · riva: xanh thương hiệu cho khối nổi bật
+ * - gold: vàng thương hiệu cho nút chính, điểm nhấn — 600/700 đậm hơn để làm chữ trên nền trắng
  * - brand: tên cũ khu quản trị dùng cho màu nhấn = thang gold
- * - paper: nền trắng · sand: nền vàng rất nhạt · line: đường kẻ, viền
+ * - paper: nền trắng · sand: nền xanh trời rất nhạt · line: đường kẻ, viền
  */
 @theme {
-  --color-coal-950: #15130f;
-  --color-coal-900: #1f1c17;
-  --color-coal-800: #2e2a23;
-  --color-coal-700: #463f35;
-  --color-coal-500: #6f675b;
-  --color-coal-300: #b9b1a3;
-  --color-coal-100: #f2eee6;
+  --color-coal-950: #062743;
+  --color-coal-900: #0b3a66;
+  --color-coal-800: #1b4f7d;
+  --color-coal-700: #3a5a77;
+  --color-coal-500: #5a7690;
+  --color-coal-300: #a9c4db;
+  --color-coal-100: #e5f1fb;
 
-  --color-gold-700: #6e4d00;
-  --color-gold-600: #8f6400;
+  --color-gold-700: #7a5200;
+  --color-gold-600: #946300;
   --color-gold-500: #fdb913;
-  --color-gold-400: #ffc940;
-  --color-gold-100: #fff1c9;
-  --color-gold-50: #fff8e5;
+  --color-gold-400: #ffcd45;
+  --color-gold-100: #fff1c4;
+  --color-gold-50: #fffaea;
 
   --color-brand-600: var(--color-gold-600);
   --color-brand-500: var(--color-gold-500);
@@ -28,21 +29,28 @@
   --color-brand-100: var(--color-gold-100);
   --color-brand-50: var(--color-gold-50);
 
-  /* nền đầu trang: vàng rất nhạt → vàng nhạt */
-  --color-hero-from: #fff8e5;
-  --color-hero-to: #ffe9b0;
+  /* xanh dương của logo RIVA: nút phụ, khối nổi bật; xanh trời cho nền và điểm nhấn */
+  --color-riva-700: #06508f;
+  --color-riva-600: #0866b2;
+  --color-riva-500: #1f8ae0;
+  --color-riva-300: #75c2fa;
+  --color-riva-100: #d9efff;
+
+  /* nền đầu trang: xanh trời → nắng vàng */
+  --color-hero-from: #d9efff;
+  --color-hero-to: #fff4cf;
 
   --color-paper: #ffffff;
-  --color-sand: #fff8e5;
-  --color-line: #ece5d6;
-  --color-ink: #1f1c17;
-  --color-muted: #6b6458;
+  --color-sand: #eff8ff;
+  --color-line: #d5e6f4;
+  --color-ink: #0b3a66;
+  --color-muted: #55718b;
 
   --font-sans: var(--font-bvp), ui-sans-serif, system-ui, sans-serif;
 
   --radius-card: 1.25rem;
-  --shadow-soft: 0 1px 2px rgb(31 28 23 / 0.05), 0 8px 24px -8px rgb(31 28 23 / 0.14);
-  --shadow-lift: 0 2px 4px rgb(31 28 23 / 0.06), 0 20px 40px -12px rgb(31 28 23 / 0.25);
+  --shadow-soft: 0 1px 2px rgb(11 58 102 / 0.05), 0 8px 24px -8px rgb(11 58 102 / 0.14);
+  --shadow-lift: 0 2px 4px rgb(11 58 102 / 0.06), 0 20px 40px -12px rgb(11 58 102 / 0.25);
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }

@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
+import { demoMode } from "@/lib/demo/mode";
 import { notFound, redirect } from "next/navigation";
 
 /**
@@ -37,6 +38,7 @@ type Init = { method?: string; body?: unknown; query?: Record<string, string | n
 export async function api<T = unknown>(path: string, init: Init = {}): Promise<T> {
   // đọc cookie trước: trang quản trị thành trang động, không bị dựng sẵn lúc build (khi build chưa cần BACKEND_URL)
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (demoMode()) throw new ApiError(503, "Đây là bản xem thử giao diện, chức năng này cần nối API", "demo");
   const url = new URL(apiUrl() + path);
   for (const [k, v] of Object.entries(init.query ?? {})) if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v));
   const ip = await clientIp();

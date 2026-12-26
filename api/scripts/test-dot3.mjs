@@ -137,6 +137,11 @@ export async function run({ call, check, person, unread, T, clubList, CRON }) {
   check("Ban điều hành nghiệm thu", (await call(T.board, "POST", `/api/projects/${P1}/transition`, { action: "accept" })).json.status === "completed" && (await unread(s2, "project.accept")) === 1);
   check("Dự án đã đóng: không thêm người, không sửa", (await call(lead.token, "POST", `/api/projects/${P1}/members`, { user_id: lead.id })).status === 400 && (await call(T.board, "PATCH", `/api/projects/${P1}`, body())).status === 403);
 
+  // --- ảnh bìa
+  const img = () => { const fd = new FormData(); fd.append("file", new Blob([Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 1)], { type: "image/png" }), "bia.png"); return fd; };
+  check("Trưởng dự án đặt ảnh bìa; thành viên và CLB khác thì không", (await call(s1.token, "POST", `/api/projects/${P1}/cover`, img())).status === 201 && (await call(s2.token, "POST", `/api/projects/${P1}/cover`, img())).status === 403 && (await call(other.token, "POST", `/api/projects/${P1}/cover`, img())).status === 404);
+  check("Ảnh bìa có trên trang công khai", (await call(null, "GET", "/api/v1/projects")).json[0].cover.startsWith("/files/media/"));
+
   // --- trang công khai
   r = await call(null, "GET", "/api/v1/projects");
   check("Trang công khai chỉ có dự án 'Công khai' đã duyệt", r.json.length === 1 && r.json[0].name.vi === "Tủ sách cộng đồng", r.json);

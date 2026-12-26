@@ -2,7 +2,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { api, attempt } from "@/quan-tri/lib/api";
-import { CONTENT_TAG } from "@/lib/content/load-bundle";
+import { CONTENT_TAG } from "@/lib/public-api";
 
 /**
  * Sửa site mà chính web này đang hiển thị (SITE_SLUG) → làm mới nội dung ngay trong tiến trình,

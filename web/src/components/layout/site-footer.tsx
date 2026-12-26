@@ -2,6 +2,7 @@ import Link from "next/link";
 import { t as pick } from "@clb/shared/domain/roles";
 import type { Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
+import type { Club } from "@/lib/clubs";
 import type { SiteInfo, Sponsor } from "@/lib/content/get";
 import type { NavLink } from "@/lib/nav";
 import { isExternal, localHref } from "@/lib/utils/text";
@@ -10,13 +11,13 @@ import { Container } from "@/components/ui/container";
 import { BrandMark } from "./brand-mark";
 
 /** Cuối trang: thông tin câu lạc bộ, liên hệ, đơn vị bảo trợ, chính sách (SRS 4.3) */
-export function SiteFooter({ locale, t, site, sponsor, links }: { locale: Locale; t: Dictionary; site: SiteInfo; sponsor: Sponsor; links: NavLink[] }) {
+export function SiteFooter({ locale, t, site, sponsor, links, clubs }: { clubs: Club[]; locale: Locale; t: Dictionary; site: SiteInfo; sponsor: Sponsor; links: NavLink[] }) {
   const tagline = pick(site.tagline, locale) || t.brand.tagline.join(" ");
   const address = pick(site.address, locale);
   const hasContact = site.email || site.phone || address;
   return (
     <footer className="print:hidden border-t-4 border-gold-500 bg-paper pt-14 text-coal-700">
-      <Container className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
+      <Container className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_0.8fr_1.3fr_1fr_1.1fr]">
         <div className="max-w-md">
           <div className="flex items-center gap-2.5">
             <BrandMark className="rounded-[10px]" />
@@ -40,6 +41,26 @@ export function SiteFooter({ locale, t, site, sponsor, links }: { locale: Locale
             ))}
           </ul>
         </nav>
+
+        {[
+          { title: t.footer.clubs, items: clubs.map((c) => ({ href: `/${locale}/cau-lac-bo/${c.slug}`, label: pick(c.name, locale) })) },
+          { title: t.footer.members, items: [{ href: `/${locale}/dang-ky`, label: t.nav.register }, { href: `/${locale}/dang-nhap`, label: t.nav.login }, { href: `/${locale}/tai-khoan/ho-so-nang-luc`, label: t.portfolio.title }] },
+        ]
+          .filter((g) => g.items.length)
+          .map((g) => (
+            <nav key={g.title} aria-label={g.title}>
+              <p className="text-sm font-semibold text-coal-900">{g.title}</p>
+              <ul className="mt-3 space-y-2 text-sm">
+                {g.items.map((l) => (
+                  <li key={l.href}>
+                    <Link href={l.href} className="text-coal-700 hover:text-coal-950 hover:underline">
+                      {l.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
 
         <div className="text-sm">
           <p className="font-semibold text-coal-900">{t.footer.contact}</p>
@@ -82,7 +103,7 @@ export function SiteFooter({ locale, t, site, sponsor, links }: { locale: Locale
         </div>
       </Container>
 
-      <div className="mt-14 bg-gold-500 text-coal-950">
+      <div className="mt-14 bg-riva-600 text-white">
         <Container className="flex flex-col gap-3 py-6 text-xs sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {new Date().getFullYear()} {pick(site.name, locale) || t.brand.name}. {pick(site.footerNote, locale) || t.footer.rights}

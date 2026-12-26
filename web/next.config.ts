@@ -35,6 +35,7 @@ const nextConfig: NextConfig = {
       { source: "/api/sites/:site/media", destination: `${backend}/api/sites/:site/media` },
       { source: "/api/me/avatar", destination: `${backend}/api/me/avatar` },
       // tệp đính kèm dự án, sản phẩm nhiệm vụ (trình duyệt tải thẳng lên, kèm cookie đăng nhập)
+      { source: "/api/projects/:id/cover", destination: `${backend}/api/projects/:id/cover` },
       { source: "/api/projects/:id/files", destination: `${backend}/api/projects/:id/files` },
       { source: "/api/events/:id/banner", destination: `${backend}/api/events/:id/banner` },
       { source: "/api/library/items/:id/:kind(cover|file)", destination: `${backend}/api/library/items/:id/:kind` },

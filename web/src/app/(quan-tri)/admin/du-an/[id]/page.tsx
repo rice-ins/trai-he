@@ -113,6 +113,16 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
               </div>
             ))}
           </dl>
+          {(p.can.manage_team || p.cover) && (
+            <div className="mt-5 space-y-2">
+              <h2 className="text-sm font-semibold">Ảnh bìa trên trang web</h2>
+              {p.cover && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={p.cover} alt="" className="aspect-video w-full rounded-lg object-cover" />
+              )}
+              {p.can.manage_team && <UploadButton url={`/api/projects/${p.id}/cover`} accept="image/jpeg,image/png,image/webp" label={p.cover ? "Đổi ảnh bìa" : "Tải ảnh bìa"} hint="JPG, PNG, WEBP — tối đa 10 MB" />}
+            </div>
+          )}
           <h2 className="mt-5 flex items-center gap-1.5 text-sm font-semibold">
             <Paperclip className="size-4" aria-hidden /> Tệp đính kèm
           </h2>

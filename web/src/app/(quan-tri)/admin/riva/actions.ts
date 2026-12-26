@@ -2,7 +2,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { api, attempt } from "@/quan-tri/lib/api";
-import { CONTENT_TAG } from "@/lib/content/load-bundle";
+import { CONTENT_TAG } from "@/lib/public-api";
 
 const e = encodeURIComponent;
 const run = async (path: string, method: string, body?: unknown) => {

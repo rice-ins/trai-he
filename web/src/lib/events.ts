@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import type { EventStatus, EventType, RegistrationStatus } from "@clb/shared/domain/event";
 import type { I18nText } from "@clb/shared/domain/roles";
 import { api, ApiError, SESSION_COOKIE } from "@/quan-tri/lib/api";
-import { backendUrl, CONTENT_TAG } from "@/lib/content/load-bundle";
+import { publicGet } from "@/lib/public-api";
 
 export type PublicEvent = {
   event_code: string; name: I18nText; type: EventType; club: { name: I18nText; slug: string }; starts_at: string; ends_at: string; register_deadline: string | null; format: "offline" | "online"; location: string;
@@ -12,18 +12,8 @@ export type PublicEvent = {
 export type PublicEventDetail = PublicEvent & { content: I18nText; summary: string };
 
 /** Sự kiện đang hiện công khai. Số chỗ thay đổi liên tục nên chỉ giữ bản tạm 60 giây */
-export async function getEvents(club?: string): Promise<PublicEvent[]> {
-  try {
-    const res = await fetch(`${backendUrl()}/api/v1/events${club ? `?club=${encodeURIComponent(club)}` : ""}`, { next: { tags: [CONTENT_TAG], revalidate: 60 } });
-    return res.ok ? ((await res.json()) as PublicEvent[]) : [];
-  } catch {
-    return [];
-  }
-}
-export async function getEvent(code: string): Promise<PublicEventDetail | null> {
-  const res = await fetch(`${backendUrl()}/api/v1/events/${encodeURIComponent(code)}`, { cache: "no-store" }).catch(() => null);
-  return res?.ok ? ((await res.json()) as PublicEventDetail) : null;
-}
+export const getEvents = (club?: string) => publicGet<PublicEvent[]>(`/api/v1/events${club ? `?club=${encodeURIComponent(club)}` : ""}`, [], 60);
+export const getEvent = (code: string) => publicGet<PublicEventDetail | null>(`/api/v1/events/${encodeURIComponent(code)}`, null, 0);
 export const isUpcoming = (e: PublicEvent) => e.status !== "ended" && new Date(e.ends_at) > new Date();
 
 /** Có phiên đăng nhập không (chỉ để chọn nút hiển thị; API kiểm tra phiên thật) */

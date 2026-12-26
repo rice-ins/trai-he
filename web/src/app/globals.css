@@ -69,7 +69,7 @@
 
 /* Hoạ tiết lưới chấm cho ô ảnh còn trống (đè lên nền chuyển sắc) */
 @utility bg-dots {
-  background-image: radial-gradient(rgb(110 77 0 / 0.16) 1px, transparent 1px), linear-gradient(to bottom right, var(--color-hero-from), var(--color-gold-400));
+  background-image: radial-gradient(rgb(8 102 178 / 0.18) 1px, transparent 1px), linear-gradient(to bottom right, var(--color-hero-from), var(--color-riva-300));
   background-size: 22px 22px, 100% 100%;
 }
 
