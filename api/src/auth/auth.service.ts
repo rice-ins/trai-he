@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { BadRequestException, Injectable, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, Injectable, UnauthorizedException } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
@@ -51,51 +51,54 @@ export class AuthService {
   }
 
   /**
-   * Gửi mã đăng nhập 6 số tới email (thí sinh). Xin mã mới thì mã cũ mất hiệu lực.
+   * Gửi mã xác thực 6 số tới email (đăng ký tài khoản). Xin mã mới thì mã cũ mất hiệu lực.
    * Trả về có gửi được email không (chưa cấu hình gửi email → mã in ra log của API).
    */
-  async sendLoginCode(email: string, site: { _id: Types.ObjectId; name: string }) {
+  async sendEmailCode(email: string, siteId: Types.ObjectId, locale: "vi" | "en" = "vi") {
     const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
     await this.codes.updateOne(
-      { site_id: site._id, email },
-      { $set: { code_hash: codeHash(code, email, site._id), attempts: 0, expires_at: new Date(Date.now() + CODE_MINUTES * 60_000) } },
+      { site_id: siteId, email },
+      { $set: { code_hash: codeHash(code, email, siteId), attempts: 0, expires_at: new Date(Date.now() + CODE_MINUTES * 60_000) } },
       { upsert: true },
     );
-    return this.mail
-      .send(
-        email,
-        `${code} là mã xác thực ${BRAND} của bạn`,
-        `Mã xác thực ${site.name} của bạn là: ${code}\nMã có hạn ${CODE_MINUTES} phút và chỉ dùng được 1 lần.\nNếu bạn không yêu cầu, hãy bỏ qua email này.`,
-      )
-      .catch(() => false);
+    const text =
+      locale === "en"
+        ? `Your ${BRAND} verification code is: ${code}\nThe code is valid for ${CODE_MINUTES} minutes and can be used once.\nIf you did not register, please ignore this email.`
+        : `Mã xác thực ${BRAND} của bạn là: ${code}\nMã có hạn ${CODE_MINUTES} phút và chỉ dùng được 1 lần.\nNếu bạn không đăng ký, hãy bỏ qua email này.`;
+    return this.mail.send(email, locale === "en" ? `${code} is your ${BRAND} verification code` : `${code} là mã xác thực ${BRAND} của bạn`, text, undefined, { logBody: true }).catch(() => false);
   }
 
-  /** Kiểm tra mã: đúng → phiên "otp" (tạo tài khoản nếu email chưa có); sai quá 5 lần hoặc hết hạn → phải xin mã mới */
-  async verifyLoginCode(email: string, code: string, siteId: Types.ObjectId) {
-    const fail = () => new UnauthorizedException("Mã không đúng hoặc đã hết hạn");
-    if (!/^\d{6}$/.test(code)) throw fail();
-    const row = await this.codes.findOneAndUpdate(
-      { site_id: siteId, email, expires_at: { $gt: new Date() }, attempts: { $lt: CODE_ATTEMPTS } },
-      { $inc: { attempts: 1 } },
-      { new: true },
-    ).lean<LoginCode>();
-    if (!row) throw fail();
+  /** Kiểm tra mã: đúng → true và huỷ mã (dùng 1 lần); sai quá 5 lần hoặc hết hạn → phải xin mã mới */
+  async consumeEmailCode(email: string, code: string, siteId: Types.ObjectId) {
+    if (!/^\d{6}$/.test(code)) return false;
+    const row = await this.codes
+      .findOneAndUpdate({ site_id: siteId, email, expires_at: { $gt: new Date() }, attempts: { $lt: CODE_ATTEMPTS } }, { $inc: { attempts: 1 } }, { new: true })
+      .lean<LoginCode>();
+    if (!row) return false;
     const a = Buffer.from(row.code_hash);
     const b = Buffer.from(codeHash(code, email, siteId));
-    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw fail();
-    await this.codes.deleteOne({ _id: row._id }); // dùng 1 lần
-    const user = await this.studentAccount(email);
-    return { ...this.session(user, "otp"), user_id: String(user._id) };
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+    await this.codes.deleteOne({ _id: row._id });
+    return true;
   }
 
-  /** Tài khoản thí sinh theo email (chưa có thì tạo, không mật khẩu — đăng nhập bằng mã email). Dùng khi nhập mã và khi tư vấn viên mời */
-  async studentAccount(email: string) {
-    return (await this.users.findOneAndUpdate({ email }, { $setOnInsert: { email } }, { upsert: true, new: true }).lean<UserDoc>())!;
+  /** Phiên đăng nhập cho tài khoản vừa xác thực email */
+  sessionFor(userId: Types.ObjectId) {
+    return this.session({ _id: userId });
   }
 
-  /** Cấp phiên mới cùng loại khi phiên hiện tại còn hạn (thí sinh mở trang thường xuyên thì không phải đăng nhập lại) */
-  refresh(user: AuthUser) {
-    return this.session({ _id: user.id as unknown as Types.ObjectId }, user.amr);
+  hashPassword(password: string) {
+    return bcrypt.hash(password, 10);
+  }
+
+  /** Đổi mật khẩu khi đang đăng nhập: phải nhập đúng mật khẩu hiện tại; đổi xong các phiên cũ hết hiệu lực → trả phiên mới */
+  async changePassword(userId: string, current: string, next: string) {
+    if (typeof next !== "string" || next.length < 8) throw new BadRequestException("Mật khẩu mới tối thiểu 8 ký tự");
+    const user = await this.users.findById(userId).lean<UserDoc>();
+    if (!user || !(await bcrypt.compare(String(current ?? ""), user.password_hash || DUMMY_HASH))) throw new BadRequestException("Mật khẩu hiện tại không đúng");
+    await this.users.updateOne({ _id: user._id }, { password_hash: await bcrypt.hash(next, 10), password_changed_at: new Date() });
+    await new Promise((r) => setTimeout(r, 1100)); // iat của phiên mới phải sau password_changed_at
+    return this.session(user);
   }
 
   async login(email: string, password: string) {
@@ -104,6 +107,8 @@ export class AuthService {
     const ok = await bcrypt.compare(String(password ?? ""), user?.password_hash || DUMMY_HASH);
     if (!user || !user.password_hash || !ok) throw new UnauthorizedException("Sai email hoặc mật khẩu");
     if (user.account_status === "locked") throw new UnauthorizedException("Tài khoản đang bị khoá");
+    // đăng ký xong chưa nhập mã xác thực email → web đưa sang bước nhập mã
+    if (!user.email_verified_at) throw new ForbiddenException({ message: "Email chưa được xác thực", code: "unverified" });
     return this.session(user);
   }
 
@@ -167,7 +172,7 @@ export class AuthService {
     const t = await this.tokens.findOneAndDelete({ token_hash: sha256(String(rawToken ?? "")), expires_at: { $gt: new Date() } }).lean();
     if (!t) throw new BadRequestException("Link đã hết hạn hoặc không hợp lệ. Vào trang đăng nhập, bấm “Quên mật khẩu?” để nhận link mới.");
     const user = await this.users
-      .findByIdAndUpdate(t.user_id, { password_hash: await bcrypt.hash(password, 10), password_changed_at: new Date() }, { new: true })
+      .findByIdAndUpdate(t.user_id, { password_hash: await bcrypt.hash(password, 10), password_changed_at: new Date(), ...(t.purpose === "invite" && { email_verified_at: new Date() }) }, { new: true })
       .lean<UserDoc>();
     if (!user) throw new BadRequestException("Tài khoản không còn tồn tại");
     await this.tokens.deleteMany({ user_id: user._id }); // các link cũ hết hiệu lực

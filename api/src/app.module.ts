@@ -15,10 +15,18 @@ import { PublicController } from "./public/public.controller";
 import { ClubsController } from "./clubs/clubs.controller";
 import { ClubsAdminController } from "./clubs/clubs-admin.controller";
 import { RolesService } from "./access/roles.service";
+import { RolesController } from "./access/roles.controller";
+import { AuditService } from "./audit/audit.service";
+import { NotificationsService } from "./notify/notifications.service";
+import { MembershipService } from "./members/membership.service";
+import { MembersController } from "./members/members.controller";
+import { RegisterController } from "./auth/register.controller";
+import { MeController } from "./me/me.controller";
+import { AdminController } from "./admin/admin.controller";
 
 @Module({
   imports: [MongooseModule.forRoot(env.mongoUri), MongooseModule.forFeature(models)],
-  controllers: [AuthController, FilesController, SitesController, PublicController, ClubsController, ClubsAdminController],
-  providers: [RateLimitService, MailService, AuthService, AuthGuard, FilesService, SiteAccessService, RolesService],
+  controllers: [AuthController, FilesController, SitesController, PublicController, ClubsController, ClubsAdminController, RegisterController, MeController, MembersController, RolesController, AdminController],
+  providers: [RateLimitService, MailService, AuthService, AuthGuard, FilesService, SiteAccessService, RolesService, AuditService, NotificationsService, MembershipService],
 })
 export class AppModule {}

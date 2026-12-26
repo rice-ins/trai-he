@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { Schema, Types, type InferSchemaType } from "mongoose";
 import { ROLES, SCOPES } from "@clb/shared/domain/roles";
+import { INTERESTS, LEVELS, MEMBERSHIP_STATUSES } from "@clb/shared/domain/member";
 
 /**
  * Toàn bộ dữ liệu trong MongoDB.
@@ -167,6 +168,116 @@ export const ClubSchema = new Schema(
   both,
 );
 
+// ---------------------------------------------------------------- thành viên (SRS 3.2)
+const day = { type: String, default: "" }; // "YYYY-MM-DD"
+
+/** Hồ sơ cá nhân: 1 tài khoản = 1 hồ sơ. Mã thành viên cấp khi xác thực email xong */
+export const MemberProfileSchema = new Schema(
+  {
+    user_id: { type: ObjectId, required: true, unique: true },
+    member_code: { type: String, default: null }, // LUYT-2026-0001
+    full_name: { type: String, required: true },
+    /** tên viết thường không dấu để tìm kiếm */
+    name_key: str,
+    dob: day,
+    phone: str,
+    school: str,
+    level: { type: String, enum: LEVELS, required: true },
+    province: str,
+    interests: { type: [String], enum: INTERESTS, default: [] },
+    bio: str,
+    avatar: str, // /files/media/<id>/<tên>
+    /** các CLB chọn lúc đăng ký — thành yêu cầu tham gia sau khi xác thực email */
+    pending_club_ids: { type: [ObjectId], default: [] },
+    locale: { type: String, enum: ["vi", "en"], default: "vi" },
+    consent_at: { type: Date, default: null }, // đồng ý chính sách quyền riêng tư
+  },
+  both,
+);
+MemberProfileSchema.index({ member_code: 1 }, { unique: true, partialFilterExpression: { member_code: { $type: "string" } } });
+MemberProfileSchema.index({ name_key: 1 });
+
+/** Phụ huynh / người giám hộ của thành viên dưới 18 tuổi */
+export const GuardianSchema = new Schema(
+  {
+    user_id: { type: ObjectId, required: true, unique: true },
+    full_name: { type: String, required: true },
+    relationship: str,
+    phone: str,
+    email: str,
+    consent_at: { type: Date, default: null },
+  },
+  both,
+);
+
+/** Quan hệ thành viên – CLB: mỗi CLB 1 dòng độc lập (TC03) */
+export const ClubMembershipSchema = new Schema(
+  {
+    user_id: { type: ObjectId, required: true },
+    club_id: { type: ObjectId, required: true },
+    status: { type: String, enum: MEMBERSHIP_STATUSES, default: "pending" },
+    /** lời nhắn gần nhất của người duyệt (yêu cầu bổ sung, lý do từ chối / khoá) — thành viên đọc được */
+    last_comment: str,
+    /** lời nhắn của thành viên khi gửi lại */
+    member_note: str,
+    requested_at: { type: Date, default: () => new Date() },
+    decided_at: { type: Date, default: null },
+    decided_by: ref,
+  },
+  both,
+);
+ClubMembershipSchema.index({ user_id: 1, club_id: 1 }, { unique: true });
+ClubMembershipSchema.index({ club_id: 1, status: 1 });
+
+/** Lịch sử mọi lần duyệt / đổi trạng thái (SRS 2.2, 6.3): ai, lúc nào, từ đâu sang đâu, lời nhắn. Chỉ ghi thêm, không sửa */
+export const ApprovalRecordSchema = new Schema(
+  {
+    subject_type: { type: String, required: true }, // "membership", sau này: "project", "portfolio_item"…
+    subject_id: { type: ObjectId, required: true },
+    /** thành viên liên quan (để xem lịch sử theo người) */
+    user_id: ref,
+    club_id: ref,
+    actor_id: ref,
+    action: { type: String, required: true },
+    previous_status: str,
+    new_status: str,
+    comment: str,
+  },
+  created,
+);
+ApprovalRecordSchema.index({ subject_type: 1, subject_id: 1, created_at: 1 });
+ApprovalRecordSchema.index({ user_id: 1, created_at: -1 });
+
+/** Thông báo trong hệ thống (SRS 3.9). Chữ lưu sẵn 2 ngôn ngữ */
+export const NotificationSchema = new Schema(
+  {
+    user_id: { type: ObjectId, required: true },
+    type: { type: String, required: true },
+    title: i18n,
+    body: i18n,
+    /** đường dẫn trong web (không kèm ngôn ngữ), vd /tai-khoan/cau-lac-bo */
+    link: str,
+    read_at: { type: Date, default: null },
+  },
+  created,
+);
+NotificationSchema.index({ user_id: 1, created_at: -1 });
+
+/** Nhật ký hệ thống (NFR08): đăng nhập, thao tác và phê duyệt quan trọng */
+export const AuditLogSchema = new Schema(
+  {
+    actor_id: ref,
+    actor_email: str,
+    action: { type: String, required: true }, // vd "auth.login", "membership.approve", "role.grant"
+    target_type: str,
+    target_id: ref,
+    detail: str,
+    ip: str,
+  },
+  created,
+);
+AuditLogSchema.index({ created_at: -1 });
+
 // ---------------------------------------------------------------- đăng ký model
 export const M = {
   User: "User",
@@ -180,6 +291,12 @@ export const M = {
   Counter: "Counter",
   RoleAssignment: "RoleAssignment",
   Club: "Club",
+  MemberProfile: "MemberProfile",
+  Guardian: "Guardian",
+  ClubMembership: "ClubMembership",
+  ApprovalRecord: "ApprovalRecord",
+  Notification: "Notification",
+  AuditLog: "AuditLog",
 } as const;
 
 export const models = [
@@ -194,9 +311,21 @@ export const models = [
   { name: M.Counter, schema: CounterSchema, collection: "counters" },
   { name: M.RoleAssignment, schema: RoleAssignmentSchema, collection: "role_assignments" },
   { name: M.Club, schema: ClubSchema, collection: "clubs" },
+  { name: M.MemberProfile, schema: MemberProfileSchema, collection: "member_profiles" },
+  { name: M.Guardian, schema: GuardianSchema, collection: "guardians" },
+  { name: M.ClubMembership, schema: ClubMembershipSchema, collection: "club_memberships" },
+  { name: M.ApprovalRecord, schema: ApprovalRecordSchema, collection: "approval_records" },
+  { name: M.Notification, schema: NotificationSchema, collection: "notifications" },
+  { name: M.AuditLog, schema: AuditLogSchema, collection: "audit_logs" },
 ];
 
 export type User = InferSchemaType<typeof UserSchema>;
 export type Site = InferSchemaType<typeof SiteSchema> & { _id: Types.ObjectId };
 export type Club = InferSchemaType<typeof ClubSchema> & { _id: Types.ObjectId };
 export type RoleAssignment = InferSchemaType<typeof RoleAssignmentSchema> & { _id: Types.ObjectId };
+export type MemberProfile = InferSchemaType<typeof MemberProfileSchema> & { _id: Types.ObjectId; created_at: Date };
+export type Guardian = InferSchemaType<typeof GuardianSchema> & { _id: Types.ObjectId };
+export type ClubMembership = InferSchemaType<typeof ClubMembershipSchema> & { _id: Types.ObjectId; created_at: Date };
+export type ApprovalRecord = InferSchemaType<typeof ApprovalRecordSchema> & { _id: Types.ObjectId; created_at: Date };
+export type Notification = InferSchemaType<typeof NotificationSchema> & { _id: Types.ObjectId; created_at: Date };
+export type AuditLog = InferSchemaType<typeof AuditLogSchema> & { _id: Types.ObjectId; created_at: Date };
