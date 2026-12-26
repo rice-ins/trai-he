@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { Schema, Types, type InferSchemaType } from "mongoose";
 import { ROLES, SCOPES } from "@clb/shared/domain/roles";
 import { INTERESTS, LEVELS, MEMBERSHIP_STATUSES } from "@clb/shared/domain/member";
+import { PRIORITIES, PROJECT_KINDS, PROJECT_STATUSES, RIVA_STATUSES, TASK_STATUSES, VISIBILITIES } from "@clb/shared/domain/project";
 
 /**
  * Toàn bộ dữ liệu trong MongoDB.
@@ -278,6 +279,89 @@ export const AuditLogSchema = new Schema(
 );
 AuditLogSchema.index({ created_at: -1 });
 
+// ---------------------------------------------------------------- dự án, kế hoạch, nhiệm vụ (SRS 3.4)
+/** Tệp đính kèm riêng tư: chỉ mở bằng link có hạn do API cấp sau khi kiểm tra quyền */
+const attachments = { type: [{ _id: false, file_id: { type: String, required: true }, name: str }], default: [] };
+
+export const ProjectSchema = new Schema(
+  {
+    project_code: { type: String, required: true, unique: true }, // DA-2026-0001 / KH-2026-0001
+    kind: { type: String, enum: PROJECT_KINDS, default: "project" },
+    name: i18n,
+    club_id: { type: ObjectId, required: true }, // CLB chủ trì
+    partner_club_ids: { type: [ObjectId], default: [] }, // CLB phối hợp
+    lead_id: { type: ObjectId, required: true }, // trưởng dự án
+    advisor_id: ref,
+    goals: str,
+    content: str,
+    beneficiaries: str,
+    start_date: day,
+    end_date: day,
+    budget: str, // chỉ lưu thông tin
+    outputs: str, // chỉ tiêu đầu ra
+    attachments,
+    visibility: { type: String, enum: VISIBILITIES, default: "internal" },
+    /** "Có cần RIVA xem xét hay không" (SRS 3.8) */
+    needs_riva_review: { type: Boolean, default: false },
+    status: { type: String, enum: PROJECT_STATUSES, default: "draft" },
+    riva_status: { type: String, enum: RIVA_STATUSES, default: "none" },
+    /** lời nhắn gần nhất của người xem xét (yêu cầu chỉnh sửa, lý do…) */
+    last_comment: str,
+    /** nhận xét, đánh giá chất lượng của RIVA (RIVA06) */
+    riva_comment: str,
+    /** báo cáo kết quả khi nộp nghiệm thu */
+    result: str,
+    completed_at: { type: Date, default: null },
+    created_by: ref,
+  },
+  both,
+);
+ProjectSchema.index({ club_id: 1, status: 1 });
+ProjectSchema.index({ status: 1, riva_status: 1 });
+
+/** Thành viên dự án. Trưởng dự án cũng có 1 dòng (role "lead") */
+export const ProjectMemberSchema = new Schema(
+  { project_id: { type: ObjectId, required: true }, user_id: { type: ObjectId, required: true }, role: { type: String, enum: ["lead", "member"], default: "member" } },
+  created,
+);
+ProjectMemberSchema.index({ project_id: 1, user_id: 1 }, { unique: true });
+ProjectMemberSchema.index({ user_id: 1 });
+
+export const TaskSchema = new Schema(
+  {
+    project_id: { type: ObjectId, required: true },
+    club_id: { type: ObjectId, required: true },
+    title: { type: String, required: true },
+    assignee_id: { type: ObjectId, required: true },
+    assigner_id: { type: ObjectId, required: true },
+    start_date: day,
+    due_date: day,
+    priority: { type: String, enum: PRIORITIES, default: "normal" },
+    description: str,
+    attachments,
+    /** kết quả đầu ra thành viên nộp */
+    result: str,
+    result_files: attachments,
+    progress: { type: Number, default: 0, min: 0, max: 100 },
+    status: { type: String, enum: TASK_STATUSES, default: "todo" },
+    last_comment: str,
+    /** ngày (YYYY-MM-DD) đã gửi nhắc hạn gần nhất — mỗi ngày nhắc tối đa 1 lần */
+    reminded_on: str,
+    done_at: { type: Date, default: null },
+  },
+  both,
+);
+TaskSchema.index({ project_id: 1, status: 1 });
+TaskSchema.index({ assignee_id: 1, status: 1 });
+TaskSchema.index({ status: 1, due_date: 1 });
+
+/** Cập nhật tiến độ và mọi lần đổi trạng thái của nhiệm vụ. Chỉ ghi thêm */
+export const TaskUpdateSchema = new Schema(
+  { task_id: { type: ObjectId, required: true }, user_id: { type: ObjectId, required: true }, action: str, note: str, progress: { type: Number, default: null }, previous_status: str, new_status: str },
+  created,
+);
+TaskUpdateSchema.index({ task_id: 1, created_at: 1 });
+
 // ---------------------------------------------------------------- đăng ký model
 export const M = {
   User: "User",
@@ -297,6 +381,10 @@ export const M = {
   ApprovalRecord: "ApprovalRecord",
   Notification: "Notification",
   AuditLog: "AuditLog",
+  Project: "Project",
+  ProjectMember: "ProjectMember",
+  Task: "Task",
+  TaskUpdate: "TaskUpdate",
 } as const;
 
 export const models = [
@@ -317,6 +405,10 @@ export const models = [
   { name: M.ApprovalRecord, schema: ApprovalRecordSchema, collection: "approval_records" },
   { name: M.Notification, schema: NotificationSchema, collection: "notifications" },
   { name: M.AuditLog, schema: AuditLogSchema, collection: "audit_logs" },
+  { name: M.Project, schema: ProjectSchema, collection: "projects" },
+  { name: M.ProjectMember, schema: ProjectMemberSchema, collection: "project_members" },
+  { name: M.Task, schema: TaskSchema, collection: "tasks" },
+  { name: M.TaskUpdate, schema: TaskUpdateSchema, collection: "task_updates" },
 ];
 
 export type User = InferSchemaType<typeof UserSchema>;
@@ -329,3 +421,7 @@ export type ClubMembership = InferSchemaType<typeof ClubMembershipSchema> & { _i
 export type ApprovalRecord = InferSchemaType<typeof ApprovalRecordSchema> & { _id: Types.ObjectId; created_at: Date };
 export type Notification = InferSchemaType<typeof NotificationSchema> & { _id: Types.ObjectId; created_at: Date };
 export type AuditLog = InferSchemaType<typeof AuditLogSchema> & { _id: Types.ObjectId; created_at: Date };
+export type Project = InferSchemaType<typeof ProjectSchema> & { _id: Types.ObjectId; created_at: Date; updated_at: Date };
+export type ProjectMember = InferSchemaType<typeof ProjectMemberSchema> & { _id: Types.ObjectId };
+export type Task = InferSchemaType<typeof TaskSchema> & { _id: Types.ObjectId; created_at: Date; updated_at: Date };
+export type TaskUpdate = InferSchemaType<typeof TaskUpdateSchema> & { _id: Types.ObjectId; created_at: Date };

@@ -1,7 +1,9 @@
 import { Controller, ForbiddenException, Get, Query, UseGuards } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
-import type { Model } from "mongoose";
-import { M, type AuditLog, type Club, type ClubMembership, type MemberProfile } from "../db/schemas";
+import { Types, type Model } from "mongoose";
+import { todayVN } from "@clb/shared/domain/project";
+import { M, type AuditLog, type Club, type ClubMembership, type MemberProfile, type Project } from "../db/schemas";
+import { ProjectsService } from "../projects/projects.service";
 import { AuthGuard, CurrentUser } from "../auth/auth.guard";
 import type { AuthUser } from "../auth/auth.service";
 import { RolesService } from "../access/roles.service";
@@ -17,7 +19,23 @@ export class AdminController {
     @InjectModel(M.ClubMembership) private readonly memberships: Model<ClubMembership>,
     @InjectModel(M.Club) private readonly clubs: Model<Club>,
     @InjectModel(M.AuditLog) private readonly logs: Model<AuditLog>,
+    @InjectModel(M.Project) private readonly projects: Model<Project>,
+    private readonly projectsService: ProjectsService,
   ) {}
+
+  /** Số liệu dự án trong phạm vi người gọi được xem (dùng cho cả người chỉ có vai trò RIVA / trưởng dự án / cố vấn) */
+  private async projectStats(user: AuthUser) {
+    const scope = await this.projectsService.scopeFilter(user);
+    const count = (f: Record<string, unknown>) => this.projects.countDocuments({ $and: [scope, f] });
+    const [running, overdue, board_review, riva_pending, reporting] = await Promise.all([
+      count({ status: "running" }),
+      count({ status: { $in: ["approved", "running"] }, end_date: { $lt: todayVN(), $ne: "" } }),
+      count({ status: "board_review" }),
+      count({ status: "riva_review" }),
+      count({ status: "reporting" }),
+    ]);
+    return { running, overdue, board_review, riva_pending, reporting };
+  }
 
   /**
    * Số liệu trong phạm vi của người gọi: tổng thành viên, thành viên mới 30 ngày, theo từng CLB, yêu cầu chờ duyệt.
@@ -26,7 +44,14 @@ export class AdminController {
   @Get("dashboard")
   async dashboard(@CurrentUser() user: AuthUser) {
     const managed = await this.roles.managedClubs(user.id);
-    if (managed !== "all" && managed.length === 0) throw new ForbiddenException("Bạn không có quyền làm việc này");
+    const projects = await this.projectStats(user);
+    if (managed !== "all" && managed.length === 0) {
+      // không quản lý thành viên nhưng có việc ở khu quản trị (RIVA, cố vấn, trưởng dự án) → chỉ có phần dự án
+      const r = await this.roles.of(user.id);
+      const lead = await this.projects.exists({ lead_id: new Types.ObjectId(user.id) });
+      if (!r.riva && !r.advised.length && !lead) throw new ForbiddenException("Bạn không có quyền làm việc này");
+      return { all: false, members: false, total_members: 0, active_members: 0, new_members: 0, pending: 0, by_club: [], projects };
+    }
     const scope = managed === "all" ? {} : { club_id: { $in: managed } };
     const since = new Date(Date.now() - 30 * 86400_000);
     const [clubs, groups, activeUsers, newUsers, pending] = await Promise.all([
@@ -41,6 +66,8 @@ export class AdminController {
     const count = (club: unknown, status: string) => groups.find((g) => String(g._id.club) === String(club) && g._id.status === status)?.n ?? 0;
     return {
       all: managed === "all",
+      members: true,
+      projects,
       total_members: managed === "all" ? await this.profiles.countDocuments({ member_code: { $type: "string" } }) : activeUsers.length,
       active_members: activeUsers.length,
       new_members: newUsers,

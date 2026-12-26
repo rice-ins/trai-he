@@ -18,6 +18,8 @@ export const env = {
   trustProxy: /^\d+$/.test(process.env.TRUST_PROXY ?? "") ? Number(process.env.TRUST_PROXY) : (process.env.TRUST_PROXY ?? "loopback"),
   /** Khoá chung giữa web (Next.js) và API: web gửi kèm x-web-secret thì API mới tin x-client-ip */
   webSecret: process.env.WEB_SECRET ?? "",
+  /** Khoá của lời gọi định kỳ (nhắc hạn nhiệm vụ): dịch vụ hẹn giờ bên ngoài gửi kèm header x-cron-secret */
+  cronSecret: process.env.CRON_SECRET ?? "",
   /** địa chỉ trang quản trị (Next.js) — dùng cho link trong email và kiểm tra Origin */
   appUrl: (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, ""),
   smtp: {
