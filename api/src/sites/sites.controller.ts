@@ -23,6 +23,7 @@ import { fieldsToZod } from "@clb/shared/blueprints/to-zod";
 import { M, type Site, type User } from "../db/schemas";
 import { AuthGuard, CurrentUser } from "../auth/auth.guard";
 import { AuthService, type AuthUser } from "../auth/auth.service";
+import { RolesService } from "../access/roles.service";
 import { FilesService } from "../files/files.service";
 import { EMAIL, inviteNote, isDuplicate, oid, out, outAll, parse } from "../common/util";
 import { SiteAccessService } from "./site-access.service";
@@ -41,6 +42,7 @@ type Member = { site_id: Types.ObjectId; user_id: Types.ObjectId; role: string }
 @UseGuards(AuthGuard)
 export class SitesController {
   constructor(
+    private readonly roles: RolesService,
     private readonly access: SiteAccessService,
     private readonly auth: AuthService,
     private readonly files: FilesService,
@@ -174,7 +176,10 @@ export class SitesController {
   @Post(":site/media")
   @UseInterceptors(FileInterceptor("file", { limits: { fileSize: 20 * 1024 * 1024 }, defParamCharset: "utf8" }))
   async media(@Param("site") slug: string, @UploadedFile() file: Express.Multer.File | undefined, @CurrentUser() user: AuthUser) {
-    const { site } = await this.access.require(slug, user.id);
+    // ban chủ nhiệm (logo CLB mình) và Đại diện RIVA (logo bảo trợ) không sửa nội dung web nhưng cần tải ảnh lên
+    const r = await this.roles.of(user.id);
+    const site = r.managed.length || r.riva ? await this.sites.findOne({ slug }).lean<Site>() : (await this.access.require(slug, user.id)).site;
+    if (!site) throw new NotFoundException("Không có site này");
     if (!file) throw new BadRequestException("Chưa chọn file");
     FilesService.assertAllowed(file, "media");
     const id = await this.files.upload("media", file, { site: site.slug, uploaded_by: user.id });

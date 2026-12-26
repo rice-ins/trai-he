@@ -51,5 +51,5 @@ npm run build
 - [x] Đợt 2: đăng ký thành viên, xác thực email, duyệt tham gia CLB, thông báo, quản lý thành viên, phân quyền, nhật ký
 - [x] Đợt 3: quản trị CLB theo chủ nhiệm, dự án, kế hoạch, nhiệm vụ, quy trình RIVA xem xét, nhắc hạn
 - [x] Đợt 4: sự kiện (duyệt, sức chứa, QR điểm danh, khảo sát), thư viện mở (mượn trả, tài liệu số, đánh giá)
-- [ ] Đợt 5: hồ sơ năng lực, minh chứng, phân hệ RIVA, báo cáo
+- [x] Đợt 5: hồ sơ năng lực, minh chứng, chia sẻ và bản in, phân hệ RIVA, báo cáo
 - [ ] Đợt 6: hoàn thiện, kiểm thử TC01–TC15, tài liệu bàn giao

@@ -4,6 +4,7 @@ import { ROLES, SCOPES } from "@clb/shared/domain/roles";
 import { INTERESTS, LEVELS, MEMBERSHIP_STATUSES } from "@clb/shared/domain/member";
 import { EVENT_AUDIENCES, EVENT_FORMATS, EVENT_STATUSES, EVENT_TYPES, REGISTRATION_STATUSES } from "@clb/shared/domain/event";
 import { FILE_ACCESS, LIBRARY_KINDS, LOAN_STATUSES, REVIEW_STATUSES, RIGHTS } from "@clb/shared/domain/library";
+import { BRAND_STATUSES, PORTFOLIO_CATEGORIES, PORTFOLIO_STATUSES } from "@clb/shared/domain/portfolio";
 import { PRIORITIES, PROJECT_KINDS, PROJECT_STATUSES, RIVA_STATUSES, TASK_STATUSES, VISIBILITIES } from "@clb/shared/domain/project";
 
 /**
@@ -166,6 +167,8 @@ export const ClubSchema = new Schema(
     /** active = đang hoạt động; paused = tạm dừng (ẩn nút đăng ký); archived = ngừng, không hiện công khai */
     status: { type: String, enum: CLUB_STATUSES, default: "active" },
     recruiting: { type: Boolean, default: true }, // đang mở đợt tuyển thành viên
+    /** nhóm trong hồ sơ năng lực khi dự án của CLB được nghiệm thu */
+    portfolio_category: { type: String, enum: PORTFOLIO_CATEGORIES, default: "events" },
     manages_library: { type: Boolean, default: false }, // ban chủ nhiệm CLB này quản lý Thư viện mở
     sort: { type: Number, default: 0 },
   },
@@ -195,11 +198,14 @@ export const MemberProfileSchema = new Schema(
     pending_club_ids: { type: [ObjectId], default: [] },
     locale: { type: String, enum: ["vi", "en"], default: "vi" },
     consent_at: { type: Date, default: null }, // đồng ý chính sách quyền riêng tư
+    /** Chia sẻ hồ sơ năng lực: mặc định TẮT; bật thì ai có link (mã ngẫu nhiên) xem được các mục đã chọn công khai */
+    share: { type: { _id: false, enabled: { type: Boolean, default: false }, token: str, show_school: { type: Boolean, default: false }, show_bio: { type: Boolean, default: false }, show_clubs: { type: Boolean, default: true } }, default: () => ({}) },
   },
   both,
 );
 MemberProfileSchema.index({ member_code: 1 }, { unique: true, partialFilterExpression: { member_code: { $type: "string" } } });
 MemberProfileSchema.index({ name_key: 1 });
+MemberProfileSchema.index({ "share.token": 1 }, { unique: true, partialFilterExpression: { "share.token": { $gt: "" } } });
 
 /** Phụ huynh / người giám hộ của thành viên dưới 18 tuổi */
 export const GuardianSchema = new Schema(
@@ -468,6 +474,51 @@ BookLoanSchema.index({ user_id: 1, created_at: -1 });
 /** mỗi người chỉ có 1 lượt mượn đang mở cho 1 cuốn */
 BookLoanSchema.index({ item_id: 1, user_id: 1 }, { unique: true, partialFilterExpression: { status: { $in: ["requested", "borrowed"] } } });
 
+// ---------------------------------------------------------------- hồ sơ năng lực (SRS 3.7)
+export const PortfolioItemSchema = new Schema(
+  {
+    user_id: { type: ObjectId, required: true },
+    category: { type: String, enum: PORTFOLIO_CATEGORIES, required: true },
+    title: { type: String, required: true },
+    role: str,
+    description: str,
+    start_date: day,
+    end_date: day,
+    club_id: ref, // CLB xác nhận nội dung này
+    project_id: ref,
+    event_id: ref,
+    status: { type: String, enum: PORTFOLIO_STATUSES, default: "draft" },
+    /** mặc định riêng tư (SRS 3.7) */
+    visibility: { type: String, enum: ["private", "public"], default: "private" },
+    /** minh chứng — luôn riêng tư, chỉ chủ hồ sơ và người kiểm tra mở được bằng link có hạn (TC14) */
+    evidence: { type: [{ kind: { type: String, enum: ["file", "link"], required: true }, name: str, file_id: str, url: str }], default: [] },
+    last_comment: str,
+    verified_by: ref,
+    verified_at: { type: Date, default: null },
+    /** "" = thành viên tự thêm; project / event = hệ thống tạo khi dự án nghiệm thu / sự kiện kết thúc */
+    source: { type: String, enum: ["", "project", "event"], default: "" },
+    submitted_at: { type: Date, default: null },
+  },
+  both,
+);
+PortfolioItemSchema.index({ user_id: 1, created_at: -1 });
+PortfolioItemSchema.index({ club_id: 1, status: 1 });
+PortfolioItemSchema.index({ user_id: 1, project_id: 1 }, { unique: true, partialFilterExpression: { source: "project" } });
+PortfolioItemSchema.index({ user_id: 1, event_id: 1 }, { unique: true, partialFilterExpression: { source: "event" } });
+
+// ---------------------------------------------------------------- bảo trợ RIVA (SRS 3.8)
+/** Hồ sơ chuyên gia, cố vấn (RIVA02) */
+export const AdvisorSchema = new Schema(
+  { name: { type: String, required: true }, position: i18n, field: i18n, bio: i18n, photo: str, club_ids: { type: [ObjectId], default: [] }, published: { type: Boolean, default: false }, sort: { type: Number, default: 0 } },
+  both,
+);
+/** Xin dùng tên / logo RIVA (RIVA08): CLB gửi, Đại diện RIVA quyết định */
+export const BrandRequestSchema = new Schema(
+  { club_id: { type: ObjectId, required: true }, title: { type: String, required: true }, purpose: str, attachment: { type: { _id: false, file_id: str, name: str }, default: null }, status: { type: String, enum: BRAND_STATUSES, default: "pending" }, comment: str, created_by: ref, decided_by: ref, decided_at: { type: Date, default: null } },
+  both,
+);
+BrandRequestSchema.index({ status: 1, created_at: -1 });
+
 // ---------------------------------------------------------------- đăng ký model
 export const M = {
   User: "User",
@@ -497,6 +548,9 @@ export const M = {
   LibraryItem: "LibraryItem",
   BookReview: "BookReview",
   BookLoan: "BookLoan",
+  PortfolioItem: "PortfolioItem",
+  Advisor: "Advisor",
+  BrandRequest: "BrandRequest",
 } as const;
 
 export const models = [
@@ -527,6 +581,9 @@ export const models = [
   { name: M.LibraryItem, schema: LibraryItemSchema, collection: "library_items" },
   { name: M.BookReview, schema: BookReviewSchema, collection: "book_reviews" },
   { name: M.BookLoan, schema: BookLoanSchema, collection: "book_loans" },
+  { name: M.PortfolioItem, schema: PortfolioItemSchema, collection: "portfolio_items" },
+  { name: M.Advisor, schema: AdvisorSchema, collection: "advisors" },
+  { name: M.BrandRequest, schema: BrandRequestSchema, collection: "brand_requests" },
 ];
 
 export type User = InferSchemaType<typeof UserSchema>;
@@ -550,3 +607,6 @@ export type LibraryCategory = InferSchemaType<typeof LibraryCategorySchema> & Do
 export type LibraryItem = InferSchemaType<typeof LibraryItemSchema> & Doc;
 export type BookReview = InferSchemaType<typeof BookReviewSchema> & Doc;
 export type BookLoan = InferSchemaType<typeof BookLoanSchema> & Doc;
+export type PortfolioItem = InferSchemaType<typeof PortfolioItemSchema> & Doc;
+export type Advisor = InferSchemaType<typeof AdvisorSchema> & Doc;
+export type BrandRequest = InferSchemaType<typeof BrandRequestSchema> & Doc;

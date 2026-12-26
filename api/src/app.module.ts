@@ -30,10 +30,14 @@ import { PeopleService } from "./common/people.service";
 import { EventsService } from "./events/events.service";
 import { EventsController, MyEventsController, PublicEventsController } from "./events/events.controller";
 import { LibraryAdminController, LibraryService, MyLibraryController, PublicLibraryController } from "./library/library.controller";
+import { PortfolioService } from "./portfolio/portfolio.service";
+import { MyPortfolioController, PortfolioReviewController, PublicPortfolioController } from "./portfolio/portfolio.controller";
+import { PublicAdvisorsController, RivaController } from "./riva/riva.controller";
+import { ReportsController } from "./reports/reports.controller";
 
 @Module({
   imports: [MongooseModule.forRoot(env.mongoUri), MongooseModule.forFeature(models)],
-  controllers: [AuthController, FilesController, SitesController, PublicController, ClubsController, ClubsAdminController, RegisterController, MeController, MembersController, RolesController, AdminController, ProjectsController, PublicProjectsController, TasksController, CronController, EventsController, MyEventsController, PublicEventsController, LibraryAdminController, MyLibraryController, PublicLibraryController],
-  providers: [RateLimitService, MailService, AuthService, AuthGuard, FilesService, SiteAccessService, RolesService, AuditService, NotificationsService, MembershipService, ProjectsService, PeopleService, EventsService, LibraryService],
+  controllers: [AuthController, FilesController, SitesController, PublicController, ClubsController, ClubsAdminController, RegisterController, MeController, MembersController, RolesController, AdminController, ProjectsController, PublicProjectsController, TasksController, CronController, EventsController, MyEventsController, PublicEventsController, LibraryAdminController, MyLibraryController, PublicLibraryController, MyPortfolioController, PortfolioReviewController, PublicPortfolioController, RivaController, PublicAdvisorsController, ReportsController],
+  providers: [RateLimitService, MailService, AuthService, AuthGuard, FilesService, SiteAccessService, RolesService, AuditService, NotificationsService, MembershipService, ProjectsService, PeopleService, EventsService, LibraryService, PortfolioService],
 })
 export class AppModule {}

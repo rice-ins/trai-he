@@ -81,6 +81,8 @@ for (const [i, c] of INITIAL_CLUBS.entries()) {
         summary: blank, description: blank, goals: blank, audience: blank, location: blank, schedule: blank, requirements: blank, benefits: blank,
         status: "active",
         recruiting: true,
+        // dự án hoàn thành của CLB vào nhóm nào trong hồ sơ năng lực
+        portfolio_category: { CLUB01: "research", CLUB02: "arts", CLUB04: "community", CLUB05: "leadership", CLUB06: "innovation" }[c.club_code] ?? "events",
         manages_library: c.club_code === "CLUB03",
         sort: i,
         created_at: now,

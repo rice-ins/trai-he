@@ -119,7 +119,7 @@ export class ClubsAdminController {
     try {
       const data = this.clean(body);
       // chủ nhiệm không đổi được mã, đường dẫn, trạng thái hoạt động, thứ tự
-      if (!full) Object.assign(data, { club_code: club.club_code, slug: club.slug, status: club.status, sort: club.sort, manages_library: club.manages_library });
+      if (!full) Object.assign(data, { club_code: club.club_code, slug: club.slug, status: club.status, sort: club.sort, manages_library: club.manages_library, portfolio_category: club.portfolio_category });
       await this.clubs.updateOne({ _id: club._id }, { $set: data });
     } catch (e) {
       if (isDuplicate(e)) throw new BadRequestException("Mã CLB hoặc mã trong đường dẫn đã có, chọn mã khác");

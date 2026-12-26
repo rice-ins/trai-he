@@ -1,4 +1,5 @@
 import { f } from "./builders";
+import { PORTFOLIO_CATEGORIES, PORTFOLIO_CATEGORY_LABELS } from "../domain/portfolio";
 import type { Fields } from "./types";
 
 /**
@@ -26,6 +27,7 @@ export const CLUB_FIELDS: Fields = {
   benefits: f.i18n("Quyền lợi thành viên", { multiline: true, description: "Mỗi dòng 1 ý" }),
   status: f.select("Trạng thái hoạt động", CLUB_STATUS_OPTIONS, "active"),
   recruiting: f.checkbox("Đang mở đợt tuyển thành viên", { defaultValue: true }),
+  portfolio_category: f.select("Nhóm hồ sơ năng lực", PORTFOLIO_CATEGORIES.map((c) => ({ value: c, label: PORTFOLIO_CATEGORY_LABELS[c].vi })), "events"),
   manages_library: f.checkbox("Phụ trách Thư viện mở", { description: "Ban chủ nhiệm CLB này được quản lý sách, tài liệu, mượn trả và duyệt đánh giá trong Thư viện mở" }),
   sort: f.number("Thứ tự hiển thị", { min: 0 }),
 };

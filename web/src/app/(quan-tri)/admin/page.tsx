@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, BadgeCheck, CalendarDays, LibraryBig, ExternalLink, FolderKanban, Globe, History, ListChecks, Shapes, ShieldCheck, Users, type LucideIcon } from "lucide-react";
+import { ArrowRight, BadgeCheck, CalendarDays, ChartColumn, FileCheck, Stamp, LibraryBig, ExternalLink, FolderKanban, Globe, History, ListChecks, Shapes, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 import { apiMaybe } from "@/quan-tri/lib/api";
 import { getShellNav, managesMembers } from "@/quan-tri/lib/shell-nav";
 import { getMySites, requireUser } from "@/quan-tri/lib/data/session";
 
 export const metadata = { title: "Trang chủ" };
 
-type Dashboard = { members: boolean; events: { upcoming: number; pending: number }; projects: { running: number; overdue: number; board_review: number; riva_pending: number; reporting: number }; all: boolean; total_members: number; active_members: number; new_members: number; pending: number; by_club: { id: string; name: string; club_code: string; active: number; pending: number }[] };
+type Dashboard = { members: boolean; events: { upcoming: number; pending: number }; evidence: number; projects: { running: number; overdue: number; board_review: number; riva_pending: number; reporting: number }; all: boolean; total_members: number; active_members: number; new_members: number; pending: number; by_club: { id: string; name: string; club_code: string; active: number; pending: number }[] };
 const CARDS: Record<string, { icon: LucideIcon; text: string }> = {
   "/admin/thanh-vien": { icon: Users, text: "Tìm, lọc, duyệt yêu cầu tham gia, xuất Excel" },
   "/admin/cau-lac-bo": { icon: Shapes, text: "Thông tin từng CLB, mở / đóng đợt tuyển, tạm dừng" },
@@ -15,6 +15,10 @@ const CARDS: Record<string, { icon: LucideIcon; text: string }> = {
   "/admin/nhiem-vu": { icon: ListChecks, text: "Giao việc, theo dõi hạn, xác nhận sản phẩm" },
   "/admin/su-kien": { icon: CalendarDays, text: "Tạo, duyệt, đăng ký, điểm danh QR, khảo sát" },
   "/admin/thu-vien": { icon: LibraryBig, text: "Sách, tài liệu, mượn trả, duyệt đánh giá" },
+  "/admin/minh-chung": { icon: FileCheck, text: "Kiểm tra, xác nhận nội dung và minh chứng của thành viên" },
+  "/admin/bao-cao": { icon: ChartColumn, text: "Thống kê theo kỳ và CLB, xuất Excel hoặc PDF" },
+  "/admin/riva": { icon: BadgeCheck, text: "Hồ sơ bảo trợ, danh sách cố vấn chuyên môn" },
+  "/admin/riva/nhan-dien": { icon: Stamp, text: "Xin và duyệt việc dùng tên, logo RIVA" },
   "/admin/du-an?riva=pending": { icon: BadgeCheck, text: "Dự án và kế hoạch được gửi RIVA xem xét" },
   "/admin/phan-quyen": { icon: ShieldCheck, text: "Ban chủ nhiệm, cố vấn, vai trò toàn hệ thống" },
   "/admin/nhat-ky": { icon: History, text: "Đăng nhập, phê duyệt, thay đổi quyền" },
@@ -83,10 +87,11 @@ export default async function AdminHome() {
 
       {all && (all.members || user.owns_events) && (
         <section className="space-y-3">
-          <h2 className="font-semibold text-coal-900">Sự kiện</h2>
+          <h2 className="font-semibold text-coal-900">Sự kiện và hồ sơ năng lực</h2>
           <dl className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-            <Stat label="Sắp và đang diễn ra" value={all.events.upcoming} href="/admin/su-kien" />
-            <Stat label="Chờ duyệt" value={all.events.pending} href={all.events.pending ? "/admin/su-kien?trang-thai=pending" : undefined} highlight={all.events.pending > 0 && !!user.cms} />
+            <Stat label="Sự kiện sắp và đang diễn ra" value={all.events.upcoming} href="/admin/su-kien" />
+            <Stat label="Sự kiện chờ duyệt" value={all.events.pending} href={all.events.pending ? "/admin/su-kien?trang-thai=pending" : undefined} highlight={all.events.pending > 0 && !!user.cms} />
+            <Stat label="Hồ sơ, minh chứng chờ xác nhận" value={all.evidence} href={all.evidence ? "/admin/minh-chung" : undefined} highlight={all.evidence > 0} />
           </dl>
         </section>
       )}

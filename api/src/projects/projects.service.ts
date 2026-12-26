@@ -8,6 +8,7 @@ import {
 import { M, type ApprovalRecord, type Project, type ProjectMember, type Task, type TaskUpdate } from "../db/schemas";
 import { RolesService } from "../access/roles.service";
 import { AuditService } from "../audit/audit.service";
+import { PortfolioService } from "../portfolio/portfolio.service";
 import { PeopleService } from "../common/people.service";
 import { NotificationsService } from "../notify/notifications.service";
 import type { AuthUser } from "../auth/auth.service";
@@ -36,6 +37,7 @@ export class ProjectsService {
     private readonly audit: AuditService,
     private readonly notify: NotificationsService,
     private readonly people: PeopleService,
+    private readonly portfolio: PortfolioService,
     @InjectModel(M.Project) private readonly projects: Model<Project>,
     @InjectModel(M.ProjectMember) private readonly members: Model<ProjectMember>,
     @InjectModel(M.Task) private readonly tasks: Model<Task>,
@@ -112,6 +114,7 @@ export class ProjectsService {
 
     const actor = new Types.ObjectId(user.id);
     await this.records.create({ subject_type: "project", subject_id: p._id, user_id: p.lead_id, club_id: p.club_id, actor_id: actor, action, previous_status: from, new_status: move.to, comment });
+    if (action === "accept") await this.portfolio.fromProject(updated, actor);
     const vi = p.name?.vi ?? "";
     const en = p.name?.en || vi;
     const kind = PROJECT_KIND_LABELS[p.kind as keyof typeof PROJECT_KIND_LABELS] ?? PROJECT_KIND_LABELS.project;

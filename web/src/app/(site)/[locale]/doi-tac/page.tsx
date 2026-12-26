@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { t as pick } from "@clb/shared/domain/roles";
 import { getDictionary } from "@/i18n";
 import { isLocale } from "@/i18n/config";
+import { getAdvisors } from "@/lib/clubs";
 import { getPartners, getSponsor } from "@/lib/content/get";
 import { pageMeta } from "@/lib/seo";
 import { paragraphs } from "@/lib/utils/text";
@@ -26,7 +27,7 @@ export default async function PartnersPage({ params }: PageProps<"/[locale]/doi-
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = getDictionary(locale);
-  const [sponsor, partners] = await Promise.all([getSponsor(), getPartners()]);
+  const [sponsor, partners, advisors] = await Promise.all([getSponsor(), getPartners(), getAdvisors()]);
   const intro = pick(sponsor.intro, locale);
   const role = pick(sponsor.role, locale);
 
@@ -70,6 +71,35 @@ export default async function PartnersPage({ params }: PageProps<"/[locale]/doi-
           </div>
         </div>
       </Section>
+
+      {advisors.length > 0 && (
+        <Section className="pt-0 md:pt-0">
+          <SectionHeading title={t.partners.advisors} />
+          <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {advisors.map((a) => (
+              <li key={a.id} className="rounded-card border border-line bg-white p-6 shadow-soft">
+                <div className="flex items-center gap-4">
+                  {a.photo ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={a.photo} alt="" loading="lazy" className="size-16 rounded-full object-cover" />
+                  ) : (
+                    <span aria-hidden className="grid size-16 place-items-center rounded-full bg-gold-100 text-xl font-semibold text-gold-700">
+                      {a.name.trim().split(/\s+/).pop()?.charAt(0)}
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <h3 className="font-semibold text-coal-900">{a.name}</h3>
+                    <p className="text-sm text-muted">{pick(a.position, locale)}</p>
+                  </div>
+                </div>
+                {pick(a.field, locale) && <p className="mt-4 text-sm font-medium text-coal-800">{pick(a.field, locale)}</p>}
+                {pick(a.bio, locale) && <p className="mt-2 text-sm leading-relaxed whitespace-pre-line text-muted">{pick(a.bio, locale)}</p>}
+                {a.clubs.length > 0 && <p className="mt-3 text-xs text-muted">{a.clubs.map((c) => pick(c, locale)).join(" · ")}</p>}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
 
       <Section tone="sand">
         <SectionHeading title={t.partners.listTitle} />
