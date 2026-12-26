@@ -29,3 +29,13 @@ export async function getClubs(): Promise<Club[]> {
     return [];
   }
 }
+
+/** Ban chủ nhiệm và cố vấn của 1 CLB (chỉ họ tên + vai trò) */
+export async function getClubBoard(slug: string): Promise<{ role: "club_leader" | "club_vice" | "advisor"; name: string }[]> {
+  try {
+    const res = await fetch(`${backendUrl()}/api/v1/clubs/${encodeURIComponent(slug)}`, { next: { tags: [CONTENT_TAG], revalidate: 3600 } });
+    return res.ok ? (((await res.json()) as { board?: { role: "club_leader" | "club_vice" | "advisor"; name: string }[] }).board ?? []) : [];
+  } catch {
+    return [];
+  }
+}

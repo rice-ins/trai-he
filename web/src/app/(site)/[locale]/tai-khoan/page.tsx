@@ -4,7 +4,11 @@ import { ArrowRight } from "lucide-react";
 import { t as pick } from "@clb/shared/domain/roles";
 import { getDictionary } from "@/i18n";
 import { isLocale } from "@/i18n/config";
+import { api } from "@/quan-tri/lib/api";
 import { getMe } from "@/lib/account/session";
+import type { MyProject, MyTask } from "@/lib/account/types";
+import { TaskBadge } from "@/components/account/task-card";
+import { day } from "@/components/projects/project-card";
 import { StatusBadge } from "@/components/account/membership-list";
 import { NoticeList } from "@/components/account/notice-list";
 
@@ -17,6 +21,8 @@ export default async function AccountHome({ params }: PageProps<"/[locale]/tai-k
   const me = await getMe(locale);
   if (!me) return null;
   const base = `/${locale}/tai-khoan`;
+  const [tasks, projects] = await Promise.all([api<MyTask[]>("/api/me/tasks"), api<MyProject[]>("/api/me/projects")]);
+  const running = projects.filter((p) => p.status !== "completed");
   const card = "rounded-card border border-line bg-white p-6 shadow-soft";
 
   return (
@@ -72,6 +78,53 @@ export default async function AccountHome({ params }: PageProps<"/[locale]/tai-k
             <Link href={`${base}/ho-so`} className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-coal-900 hover:underline">
               {t.completeProfile} <ArrowRight className="size-4" aria-hidden />
             </Link>
+          )}
+        </section>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <section className={card}>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-coal-900">{account.work.openTasks}</h2>
+            <Link href={`${base}/nhiem-vu`} className="inline-flex items-center gap-1 text-sm font-semibold text-coal-900 hover:underline">
+              {common.readMore} <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </div>
+          {tasks.length === 0 ? (
+            <p className="mt-4 text-muted">{account.work.noTasks}</p>
+          ) : (
+            <ul className="mt-4 space-y-3">
+              {tasks.slice(0, 5).map((k) => (
+                <li key={k.id} className="flex items-center justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium text-coal-800">{k.title}</span>
+                    <span className="text-xs text-muted">
+                      {account.work.due} {day(k.due_date, locale)}
+                    </span>
+                  </span>
+                  <TaskBadge status={k.display_status} locale={locale} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section className={card}>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-coal-900">{account.work.runningProjects}</h2>
+            <Link href={`${base}/du-an`} className="inline-flex items-center gap-1 text-sm font-semibold text-coal-900 hover:underline">
+              {common.readMore} <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </div>
+          {running.length === 0 ? (
+            <p className="mt-4 text-muted">{account.work.noProjects}</p>
+          ) : (
+            <ul className="mt-4 space-y-3">
+              {running.slice(0, 5).map((p) => (
+                <li key={p.id} className="truncate font-medium text-coal-800">
+                  {pick(p.name, locale)}
+                </li>
+              ))}
+            </ul>
           )}
         </section>
       </div>

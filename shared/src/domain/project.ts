@@ -66,7 +66,7 @@ type PRule = { from: readonly ProjectStatus[]; to: ProjectStatus; by: readonly P
  * không cần thì sang `approved` ngay (TC10) — xem projectMove.
  */
 export const PROJECT_RULES: Record<ProjectAction, PRule> = {
-  submit: { from: ["draft", "revision"], to: "board_review", by: ["lead"] },
+  submit: { from: ["draft", "revision"], to: "board_review", by: ["lead", "board"] }, // Ban điều hành tự lập đề xuất thì cũng gửi được
   board_approve: { from: ["board_review"], to: "approved", by: ["board"] },
   board_revise: { from: ["board_review"], to: "revision", by: ["board"], comment: true },
   board_reject: { from: ["board_review"], to: "rejected", by: ["board"], comment: true },

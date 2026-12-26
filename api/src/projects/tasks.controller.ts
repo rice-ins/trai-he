@@ -9,7 +9,7 @@ import { AuthGuard, CurrentUser } from "../auth/auth.guard";
 import type { AuthUser } from "../auth/auth.service";
 import { FilesService } from "../files/files.service";
 import { NotificationsService } from "../notify/notifications.service";
-import { oid, parse } from "../common/util";
+import { dmy, oid, parse } from "../common/util";
 import { ProjectsService } from "./projects.service";
 import { isOverdue } from "./projects.controller";
 
@@ -75,7 +75,7 @@ export class TasksController {
       await this.notify.send([assignee], {
         type: "task.assign", link: "/tai-khoan/nhiem-vu",
         title: { vi: "Bạn được giao một nhiệm vụ", en: "You have a new task" },
-        body: { vi: `${d.title} — ${p.name?.vi}\nHạn hoàn thành: ${d.due_date}`, en: `${d.title} — ${p.name?.en || p.name?.vi}\nDue: ${d.due_date}` },
+        body: { vi: `${d.title} — ${p.name?.vi}\nHạn hoàn thành: ${dmy(d.due_date)}`, en: `${d.title} — ${p.name?.en || p.name?.vi}\nDue: ${d.due_date}` },
       });
     return { ok: true, id: String(t._id) };
   }
@@ -108,7 +108,7 @@ export class TasksController {
     if (!(await this.members.exists({ project_id: t.project_id, user_id: assignee }))) throw new BadRequestException("Người thực hiện phải là thành viên dự án");
     await this.tasks.updateOne({ _id: t._id }, { $set: { ...d, assignee_id: assignee, reminded_on: "" } });
     if (!assignee.equals(t.assignee_id))
-      await this.notify.send([assignee], { type: "task.assign", link: "/tai-khoan/nhiem-vu", title: { vi: "Bạn được giao một nhiệm vụ", en: "You have a new task" }, body: { vi: `${d.title}\nHạn hoàn thành: ${d.due_date}`, en: `${d.title}\nDue: ${d.due_date}` } });
+      await this.notify.send([assignee], { type: "task.assign", link: "/tai-khoan/nhiem-vu", title: { vi: "Bạn được giao một nhiệm vụ", en: "You have a new task" }, body: { vi: `${d.title}\nHạn hoàn thành: ${dmy(d.due_date)}`, en: `${d.title}\nDue: ${d.due_date}` } });
     return { ok: true };
   }
 
@@ -206,7 +206,7 @@ export class CronController {
       await this.notify.send([t.assignee_id], {
         type: late ? "task.overdue" : "task.due_soon", link: "/tai-khoan/nhiem-vu",
         title: late ? { vi: "Nhiệm vụ đã quá hạn", en: "A task is overdue" } : { vi: "Nhiệm vụ sắp đến hạn", en: "A task is due soon" },
-        body: { vi: `${t.title}\nHạn hoàn thành: ${t.due_date}`, en: `${t.title}\nDue: ${t.due_date}` },
+        body: { vi: `${t.title}\nHạn hoàn thành: ${dmy(t.due_date)}`, en: `${t.title}\nDue: ${t.due_date}` },
       });
       await this.tasks.updateOne({ _id: t._id }, { reminded_on: today });
     }

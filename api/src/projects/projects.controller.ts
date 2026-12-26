@@ -359,7 +359,8 @@ export class PublicProjectsController {
       ...card[0], content: p.content, beneficiaries: p.beneficiaries, outputs: p.outputs, result: p.status === "completed" ? p.result : "",
       // chỉ họ tên — không email, số điện thoại, mã thành viên (SRS phần 7: bảo vệ học sinh)
       team: team.map((m) => ({ name: nameOf(m.user_id)?.name.includes("@") ? "" : (nameOf(m.user_id)?.name ?? ""), role: m.role })).filter((m) => m.name),
-      progress: tasks.length ? Math.round((tasks.filter((t) => t.status === "done").length / tasks.length) * 100) : p.status === "completed" ? 100 : 0,
+      // dự án đã nghiệm thu là xong 100% dù còn nhiệm vụ chưa đóng
+      progress: p.status === "completed" ? 100 : tasks.length ? Math.round((tasks.filter((t) => t.status === "done").length / tasks.length) * 100) : 0,
     };
   }
 }

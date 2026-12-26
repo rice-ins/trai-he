@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { CLUB_STATUS_OPTIONS } from "@clb/shared/blueprints/club";
 import { apiPage } from "@/quan-tri/lib/api";
+import { requireUser } from "@/quan-tri/lib/data/session";
 import type { Club } from "@/lib/clubs";
 import { cn } from "@/quan-tri/lib/cn";
 
@@ -12,7 +13,7 @@ const tone: Record<string, string> = { active: "bg-green-100 text-green-800", pa
 
 /** Danh sách CLB (UI16): Super Admin / Ban điều hành tạo, sửa, tạm dừng, mở thêm CLB. Không có quyền → 404 */
 export default async function ClubsAdminPage() {
-  const clubs = await apiPage<Club[]>("/api/clubs");
+  const [clubs, { user }] = await Promise.all([apiPage<Club[]>("/api/clubs"), requireUser()]);
   return (
     <main className="space-y-6">
       <div className="flex items-center justify-between gap-4">
@@ -22,9 +23,9 @@ export default async function ClubsAdminPage() {
           </h1>
           <p className="mt-1 text-sm text-coal-500">Thông tin hiện trên trang web. Bấm Lưu là trang web cập nhật ngay.</p>
         </div>
-        <Link href="/admin/cau-lac-bo/moi" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-brand-500 px-4 text-sm font-semibold hover:bg-brand-400">
+        {user.cms && <Link href="/admin/cau-lac-bo/moi" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-brand-500 px-4 text-sm font-semibold hover:bg-brand-400">
           <Plus className="size-4" /> Thêm CLB
-        </Link>
+        </Link>}
       </div>
       <ul className="divide-y divide-line rounded-xl border border-line bg-white">
         {clubs.map((c) => (

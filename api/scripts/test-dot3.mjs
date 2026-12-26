@@ -46,8 +46,12 @@ export async function testDot3({ call, check, login, db, mk, T, clubList, CRON }
   r = await call(lead.token, "POST", "/api/projects", body({ kind: "plan", name_vi: "Kế hoạch hoạt động quý 1" }));
   check("Kế hoạch hoạt động có mã riêng (KH-…)", /^KH-\d{4}-0001$/.test(r.json.project_code), r.json);
 
+  r = await call(T.board, "POST", "/api/projects", body({ name_vi: "Đề xuất của Ban điều hành", visibility: "internal" }));
+  check("Ban điều hành tự lập đề xuất và gửi xem xét được", r.status === 201 && (await call(T.board, "POST", `/api/projects/${r.json.id}/transition`, { action: "submit" })).json.status === "board_review");
+  await call(T.board, "POST", `/api/projects/${r.json.id}/transition`, { action: "board_reject", comment: "Thử" });
+
   // --- phạm vi (TC05)
-  check("Chủ nhiệm thấy dự án CLB mình", (await call(lead.token, "GET", "/api/projects")).json.items.length === 3);
+  check("Chủ nhiệm thấy dự án CLB mình", (await call(lead.token, "GET", "/api/projects")).json.items.length === 4);
   check("TC05 Chủ nhiệm CLB khác không thấy dự án", (await call(other.token, "GET", "/api/projects")).json.items.length === 0 && (await call(other.token, "GET", `/api/projects/${P1}`)).status === 404);
   check("Thành viên ngoài dự án không xem được", (await call(s2.token, "GET", `/api/projects/${P1}`)).status === 404);
   r = await call(s1.token, "GET", `/api/projects/${P1}`);
