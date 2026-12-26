@@ -32,7 +32,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
   const banner = home.banners[0];
   const bannerTitle = banner && pick(banner.title, locale);
-  const bannerCta = banner?.cta.href ? { href: localHref(banner.cta.href, locale), label: pick(banner.cta.label, locale) || t.home.joinNow } : { href: to("/cau-lac-bo"), label: t.home.joinNow };
+  const bannerCta = banner?.cta.href ? { href: localHref(banner.cta.href, locale), label: pick(banner.cta.label, locale) || t.home.joinNow } : { href: to("/dang-ky"), label: t.home.joinNow };
   const introBody = pick(home.intro.body, locale);
   const stories = home.stories.filter((s) => pick(s.quote, locale));
 
@@ -226,8 +226,8 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       <Section tone="brand" className="py-16 md:py-20">
         <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <SectionHeading brand title={pick(home.joinCta.title, locale) || t.home.joinTitle} description={pick(home.joinCta.body, locale) || t.home.joinBody} />
-          <Button href={to("/cau-lac-bo")} variant="dark" size="lg" className="self-start md:self-auto">
-            {t.home.exploreClubs}
+          <Button href={to("/dang-ky")} variant="dark" size="lg" className="self-start md:self-auto">
+            {t.home.joinNow}
           </Button>
         </div>
       </Section>

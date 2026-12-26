@@ -1,11 +1,11 @@
 import "server-only";
 import { cache } from "react";
 import { findSection, getBlueprint } from "@clb/shared/blueprints";
-import { ROLE_LABELS } from "@clb/shared/domain/roles";
-import { getMySites, requireUser } from "@/quan-tri/lib/data/session";
+import { ROLE_LABELS, ROLES } from "@clb/shared/domain/roles";
+import { getMySites, requireUser, type User } from "@/quan-tri/lib/data/session";
 
 /** Tên icon (component lucide không truyền được từ server sang client) */
-export type IconName = "home" | "globe" | "clubs";
+export type IconName = "home" | "globe" | "clubs" | "members" | "roles" | "history";
 
 export type NavItem = { href: string; label: string; icon?: IconName; exact?: boolean };
 export type SiteNav = { slug: string; name: string; icon: IconName; url: string; groups: { label: string; items: NavItem[] }[] };
@@ -17,14 +17,33 @@ export type ShellNav = {
   sites: SiteNav[];
 };
 
+/** Người quản lý thành viên: Super Admin, Ban điều hành, chủ nhiệm / phó chủ nhiệm CLB */
+export const managesMembers = (user: User) => !!user.cms || user.roles.some((r) => r.role === "club_leader" || r.role === "club_vice");
+
+function staffModules(user: User): ShellNav["modules"] {
+  const global = !!user.cms; // Super Admin / Ban điều hành
+  const items: NavItem[] = [
+    ...(managesMembers(user) ? [{ href: "/admin/thanh-vien", label: "Thành viên", icon: "members" as const }] : []),
+    ...(global ? [{ href: "/admin/cau-lac-bo", label: "Câu lạc bộ", icon: "clubs" as const }] : []),
+  ];
+  const system: NavItem[] = global
+    ? [
+        { href: "/admin/phan-quyen", label: "Phân quyền", icon: "roles" },
+        { href: "/admin/nhat-ky", label: "Nhật ký hệ thống", icon: "history" },
+      ]
+    : [];
+  return [...(items.length ? [{ title: "Câu lạc bộ", items }] : []), ...(system.length ? [{ title: "Hệ thống", items: system }] : [])];
+}
+
 /** Menu chung của khu quản trị: dựng 1 lần mỗi request. Menu chỉ để điều hướng — quyền thật kiểm tra ở API */
 export const getShellNav = cache(async (): Promise<ShellNav> => {
   const [{ user }, sites] = await Promise.all([requireUser(), getMySites()]);
-  const top = user.roles[0]?.role;
+  // vai trò cao nhất đang giữ (thứ tự trong ROLES: toàn hệ thống → CLB → dự án)
+  const top = ROLES.find((r) => user.roles.some((x) => x.role === r));
 
   return {
     user: { name: user.email, role: top ? ROLE_LABELS[top].vi : "Thành viên" },
-    modules: user.cms ? [{ title: "Câu lạc bộ", items: [{ href: "/admin/cau-lac-bo", label: "Danh sách CLB", icon: "clubs" }] }] : [],
+    modules: staffModules(user),
     sites: sites.map((site) => {
       const blueprint = getBlueprint(site.blueprint);
       const base = `/admin/${site.slug}`;

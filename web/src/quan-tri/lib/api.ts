@@ -25,6 +25,8 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    /** mã lỗi của API (vd "emailTaken") để hiện đúng ngôn ngữ */
+    public code = "",
   ) {
     super(message);
   }
@@ -61,9 +63,9 @@ export async function api<T = unknown>(path: string, init: Init = {}): Promise<T
     }
   }
   if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { message?: string | string[] } | null;
+    const body = (await res.json().catch(() => null)) as { message?: string | string[]; code?: string } | null;
     const msg = Array.isArray(body?.message) ? body.message[0] : body?.message;
-    throw new ApiError(res.status, msg || res.statusText);
+    throw new ApiError(res.status, msg || res.statusText, body?.code ?? "");
   }
   return (res.status === 204 ? undefined : await res.json()) as T;
 }

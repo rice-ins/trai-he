@@ -44,7 +44,7 @@ npm run build
 
 - [x] Đợt 0: khung dự án, đăng nhập, phân quyền nền, CMS song ngữ, 6 CLB, trang chủ khung
 - [x] Đợt 1: website công khai (giới thiệu, CLB, tin tức, đối tác & bảo trợ, liên hệ), quản trị thông tin CLB
-- [ ] Đợt 2: đăng ký thành viên, xác thực email, duyệt tham gia CLB, thông báo
+- [x] Đợt 2: đăng ký thành viên, xác thực email, duyệt tham gia CLB, thông báo, quản lý thành viên, phân quyền, nhật ký
 - [ ] Đợt 3: quản trị CLB, dự án, nhiệm vụ, quy trình RIVA xem xét
 - [ ] Đợt 4: sự kiện (sức chứa, QR điểm danh), thư viện mở
 - [ ] Đợt 5: hồ sơ năng lực, minh chứng, phân hệ RIVA, báo cáo
