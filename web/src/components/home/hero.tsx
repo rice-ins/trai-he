@@ -3,7 +3,7 @@ import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
 import { t as pick } from "@clb/shared/domain/roles";
 import type { Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
-import { nextSession, type PublicEvent } from "@/lib/events";
+import { imageOf, nextSession, type PublicEvent } from "@/lib/events";
 import { dateTime, vnDay } from "@/lib/utils/event-time";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -52,9 +52,9 @@ export function Hero({ locale, t, image, title, subtitle, cta, events }: Props) 
             <div aria-hidden className="absolute inset-0 translate-x-3 translate-y-3 rounded-[1.75rem] bg-gold-500" />
             <div className="relative overflow-hidden rounded-[1.75rem] bg-white shadow-lift">
               <Link href={to(next)} className="group block">
-                {next.banner && (
+                {imageOf(next.banner, locale) && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={next.banner} alt="" className="aspect-[16/9] w-full object-cover" />
+                  <img src={imageOf(next.banner, locale)} alt="" className="aspect-[16/9] w-full object-cover" />
                 )}
                 <div className="p-6 pb-4">
                   <p className="flex items-center justify-between gap-3 text-xs font-semibold">

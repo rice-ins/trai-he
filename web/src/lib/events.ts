@@ -5,9 +5,13 @@ import type { I18nText } from "@clb/shared/domain/roles";
 import { api, ApiError, SESSION_COOKIE } from "@/quan-tri/lib/api";
 import { publicGet } from "@/lib/public-api";
 
+/** Ảnh dùng chung, hoặc mỗi ngôn ngữ một ảnh khi trong ảnh có chữ */
+export type LocalImage = string | I18nText;
+export const imageOf = (v: LocalImage | undefined, locale: "vi" | "en") => (typeof v === "object" ? v[locale] || v.vi : v) || "";
+
 export type PublicEvent = {
   event_code: string; name: I18nText; type: EventType; club: { name: I18nText; slug: string }; starts_at: string; ends_at: string; register_deadline: string | null; format: "offline" | "online"; location: string;
-  audience: "members" | "public"; needs_approval: boolean; banner: string; status: EventStatus; capacity: number; left: number | null; block: "" | "closed" | "deadline" | "full";
+  audience: "members" | "public"; needs_approval: boolean; banner: LocalImage; status: EventStatus; capacity: number; left: number | null; block: "" | "closed" | "deadline" | "full";
   /** Ghim lên đầu trang chủ và danh sách sự kiện */
   featured?: boolean;
   /** Sự kiện gồm nhiều buổi cách ngày: hiện từng buổi thay cho một khoảng thời gian dài */
@@ -17,7 +21,7 @@ export type EventSession = { name: I18nText; starts_at: string; ends_at: string 
 export type PublicEventDetail = PublicEvent & {
   content: I18nText; summary: string;
   /** Áp phích đầy đủ, thay cho ảnh bìa ở trang chi tiết */
-  poster?: string;
+  poster?: LocalImage;
   /** Đăng ký qua biểu mẫu ngoài (Google Form) thay cho khung đăng ký của web */
   register_url?: string;
   contact?: { name: I18nText; phone: string };

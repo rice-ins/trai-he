@@ -21,15 +21,16 @@ export const VOLUNTEER_CALL: PublicEventDetail = {
   location: "",
   audience: "public",
   needs_approval: false,
-  banner: "/su-kien/tnv-seamo-asmo-2026-banner.webp",
-  poster: "/su-kien/tnv-seamo-asmo-2026.webp",
+  // ảnh có chữ nên mỗi ngôn ngữ một bản; sửa chữ ở scripts/ap-phich/noi-dung.mjs
+  banner: { vi: "/su-kien/tnv-seamo-asmo-2026-banner-vi.webp", en: "/su-kien/tnv-seamo-asmo-2026-banner-en.webp" },
+  poster: { vi: "/su-kien/tnv-seamo-asmo-2026-vi.webp", en: "/su-kien/tnv-seamo-asmo-2026-en.webp" },
   status: "approved",
   capacity: 0,
   left: null,
   block: "",
   featured: true,
   register_url: "https://forms.gle/MXxPe7MrjYoKHbnk7",
-  contact: { name: { vi: "Cô Lê Thảo Anh", en: "Ms Lê Thảo Anh" }, phone: "0983 121 003" },
+  contact: { name: { vi: "Cô Lê Thảo Anh", en: "Ms Le Thao Anh" }, phone: "0983 121 003" },
   summary: "",
   content: {
     vi: `Ban Tổ chức các kỳ thi quốc tế tuyển tình nguyện viên hỗ trợ tổ chức hai lễ trao giải:
