@@ -39,3 +39,14 @@ export async function getClubBoard(slug: string): Promise<{ role: "club_leader" 
     return [];
   }
 }
+
+export type PublicAdvisor = { id: string; name: string; position: I18nText; field: I18nText; bio: I18nText; photo: string; clubs: I18nText[] };
+/** Cố vấn chuyên môn được chọn hiện công khai */
+export async function getAdvisors(): Promise<PublicAdvisor[]> {
+  try {
+    const res = await fetch(`${backendUrl()}/api/v1/advisors`, { next: { tags: [CONTENT_TAG], revalidate: 3600 } });
+    return res.ok ? ((await res.json()) as PublicAdvisor[]) : [];
+  } catch {
+    return [];
+  }
+}

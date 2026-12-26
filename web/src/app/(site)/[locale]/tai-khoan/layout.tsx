@@ -40,8 +40,8 @@ export default async function AccountLayout({ children, params }: LayoutProps<"/
 
   return (
     <main className="bg-sand">
-      <Container className="grid gap-8 py-10 lg:grid-cols-[15rem_minmax(0,1fr)] lg:py-14">
-        <aside>
+      <Container className="grid grid-cols-[minmax(0,1fr)] gap-8 py-10 print:block print:p-0 lg:grid-cols-[15rem_minmax(0,1fr)] lg:py-14">
+        <aside className="min-w-0 print:hidden">
           <p className="mb-3 hidden px-4 text-xs font-semibold tracking-[0.16em] text-muted uppercase lg:block">{t.title}</p>
           <AccountNav
             label={t.title}
@@ -49,6 +49,7 @@ export default async function AccountLayout({ children, params }: LayoutProps<"/
             items={[
               { href: base, label: t.overview },
               { href: `${base}/ho-so`, label: t.profile },
+              { href: `${base}/ho-so-nang-luc`, label: t.portfolio },
               { href: `${base}/cau-lac-bo`, label: t.clubs },
               { href: `${base}/du-an`, label: t.projects },
               { href: `${base}/nhiem-vu`, label: t.tasks },

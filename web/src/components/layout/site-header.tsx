@@ -14,7 +14,7 @@ import { DesktopNav, MobileNav } from "./nav-links";
 export function SiteHeader({ locale, t, site, links }: { locale: Locale; t: Dictionary; site: SiteInfo; links: NavLink[] }) {
   const login = <AccountLinks locale={locale} labels={{ login: t.nav.login, register: t.nav.register, account: t.nav.account }} />;
   return (
-    <header className="sticky top-0 z-50 border-b border-line bg-white">
+    <header className="print:hidden sticky top-0 z-50 border-b border-line bg-white">
       <Container className="flex h-16 items-center gap-4">
         <Link href={href("/", locale)} className="flex min-w-0 items-center gap-2.5">
           {site.logo ? (

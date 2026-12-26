@@ -10,7 +10,7 @@ export function AccountNav({ items, label, signOut }: { items: { href: string; l
   return (
     <nav aria-label={label} className="-mx-5 flex gap-1 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
       {items.map((i, n) => {
-        const active = n === 0 ? path === i.href : path.startsWith(i.href);
+        const active = n === 0 ? path === i.href : (path === i.href || path.startsWith(`${i.href}/`));
         return (
           <Link
             key={i.href}

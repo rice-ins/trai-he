@@ -5,7 +5,7 @@ import { ROLE_LABELS, ROLES } from "@clb/shared/domain/roles";
 import { getMySites, requireUser, type User } from "@/quan-tri/lib/data/session";
 
 /** Tên icon (component lucide không truyền được từ server sang client) */
-export type IconName = "home" | "globe" | "clubs" | "members" | "roles" | "history" | "projects" | "tasks" | "riva" | "events" | "library";
+export type IconName = "home" | "globe" | "clubs" | "members" | "roles" | "history" | "projects" | "tasks" | "riva" | "events" | "library" | "evidence" | "reports" | "brand";
 
 export type NavItem = { href: string; label: string; icon?: IconName; exact?: boolean };
 export type SiteNav = { slug: string; name: string; icon: IconName; url: string; groups: { label: string; items: NavItem[] }[] };
@@ -32,7 +32,13 @@ function staffModules(user: User): ShellNav["modules"] {
     ...(global || has("club_leader", "club_vice", "project_lead") ? [{ href: "/admin/nhiem-vu", label: "Nhiệm vụ", icon: "tasks" as const }] : []),
     ...(managesMembers(user) || user.owns_events ? [{ href: "/admin/su-kien", label: "Sự kiện", icon: "events" as const }] : []),
     ...(user.library ? [{ href: "/admin/thu-vien", label: "Thư viện mở", icon: "library" as const }] : []),
+    ...(global || has("club_leader", "club_vice", "advisor", "project_lead") ? [{ href: "/admin/minh-chung", label: "Hồ sơ & minh chứng", icon: "evidence" as const }] : []),
+    ...(managesMembers(user) || has("riva_rep") ? [{ href: "/admin/bao-cao", label: "Báo cáo", icon: "reports" as const }] : []),
+  ];
+  const riva: NavItem[] = [
     ...(has("riva_rep") ? [{ href: "/admin/du-an?riva=pending", label: "Chờ RIVA xem xét", icon: "riva" as const }] : []),
+    ...(global || has("riva_rep") ? [{ href: "/admin/riva", label: "Hồ sơ bảo trợ, cố vấn", icon: "riva" as const, exact: true }] : []),
+    ...(managesMembers(user) || has("riva_rep") ? [{ href: "/admin/riva/nhan-dien", label: "Dùng tên, logo RIVA", icon: "brand" as const }] : []),
   ];
   const system: NavItem[] = global
     ? [
@@ -40,7 +46,7 @@ function staffModules(user: User): ShellNav["modules"] {
         { href: "/admin/nhat-ky", label: "Nhật ký hệ thống", icon: "history" },
       ]
     : [];
-  return [...(items.length ? [{ title: "Câu lạc bộ", items }] : []), ...(system.length ? [{ title: "Hệ thống", items: system }] : [])];
+  return [...(items.length ? [{ title: "Câu lạc bộ", items }] : []), ...(riva.length ? [{ title: "Bảo trợ RIVA", items: riva }] : []), ...(system.length ? [{ title: "Hệ thống", items: system }] : [])];
 }
 
 /** Menu chung của khu quản trị: dựng 1 lần mỗi request. Menu chỉ để điều hướng — quyền thật kiểm tra ở API */

@@ -23,6 +23,9 @@ const nextConfig: NextConfig = {
       { source: "/api/projects/:id/files", destination: `${backend}/api/projects/:id/files` },
       { source: "/api/events/:id/banner", destination: `${backend}/api/events/:id/banner` },
       { source: "/api/library/items/:id/:kind(cover|file)", destination: `${backend}/api/library/items/:id/:kind` },
+      { source: "/api/me/portfolio/:id/evidence", destination: `${backend}/api/me/portfolio/:id/evidence` },
+      { source: "/api/riva/advisors/:id/photo", destination: `${backend}/api/riva/advisors/:id/photo` },
+      { source: "/api/riva/brand", destination: `${backend}/api/riva/brand` },
       { source: "/api/tasks/:id/files", destination: `${backend}/api/tasks/:id/files` },
       { source: "/files/:path*", destination: `${backend}/files/:path*` },
     ];

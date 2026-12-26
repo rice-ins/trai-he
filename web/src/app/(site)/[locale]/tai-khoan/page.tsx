@@ -7,6 +7,7 @@ import { isLocale } from "@/i18n/config";
 import { api } from "@/quan-tri/lib/api";
 import { getMe } from "@/lib/account/session";
 import { range } from "@/lib/utils/event-time";
+import type { Portfolio } from "@/lib/account/portfolio";
 import type { MyEvent, MyProject, MyTask } from "@/lib/account/types";
 import { TaskBadge } from "@/components/account/task-card";
 import { day } from "@/components/projects/project-card";
@@ -17,12 +18,14 @@ import { NoticeList } from "@/components/account/notice-list";
 export default async function AccountHome({ params }: PageProps<"/[locale]/tai-khoan">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const { common, account } = getDictionary(locale);
+  const { common, account, portfolio: pf } = getDictionary(locale);
   const t = account.area;
   const me = await getMe(locale);
   if (!me) return null;
   const base = `/${locale}/tai-khoan`;
-  const [tasks, projects, events] = await Promise.all([api<MyTask[]>("/api/me/tasks"), api<MyProject[]>("/api/me/projects"), api<MyEvent[]>("/api/me/events")]);
+  const [tasks, projects, events, portfolio] = await Promise.all([api<MyTask[]>("/api/me/tasks"), api<MyProject[]>("/api/me/projects"), api<MyEvent[]>("/api/me/events"), api<Portfolio>("/api/me/portfolio")]);
+  const verified = portfolio.items.filter((i) => i.status === "verified").length;
+  const waiting = portfolio.items.filter((i) => i.status === "submitted" || i.status === "under_review");
   const soon = events.filter((e) => (e.event_status === "approved" || e.event_status === "ongoing") && (e.status === "confirmed" || e.status === "pending")).reverse();
   const running = projects.filter((p) => p.status !== "completed");
   const card = "rounded-card border border-line bg-white p-6 shadow-soft";
@@ -130,6 +133,27 @@ export default async function AccountHome({ params }: PageProps<"/[locale]/tai-k
           )}
         </section>
       </div>
+
+      <section className={card}>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold text-coal-900">{pf.title}</h2>
+          <Link href={`${base}/ho-so-nang-luc`} className="inline-flex items-center gap-1 text-sm font-semibold text-coal-900 hover:underline">
+            {common.readMore} <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </div>
+        <dl className="mt-4 flex flex-wrap gap-x-12 gap-y-3">
+          <div className="flex flex-col-reverse">
+            <dt className="text-sm text-muted">{pf.progress}</dt>
+            <dd className="font-display text-3xl font-semibold text-coal-900">
+              {verified}/{portfolio.items.length}
+            </dd>
+          </div>
+          <div className="flex flex-col-reverse">
+            <dt className="text-sm text-muted">{pf.waiting}</dt>
+            <dd className="font-display text-3xl font-semibold text-coal-900">{waiting.length}</dd>
+          </div>
+        </dl>
+      </section>
 
       {soon.length > 0 && (
         <section className={card}>

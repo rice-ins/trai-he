@@ -14,7 +14,7 @@ export function SiteFooter({ locale, t, site, sponsor, links }: { locale: Locale
   const address = pick(site.address, locale);
   const hasContact = site.email || site.phone || address;
   return (
-    <footer className="bg-coal-950 py-14 text-coal-100">
+    <footer className="print:hidden bg-coal-950 py-14 text-coal-100">
       <Container className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
         <div className="max-w-md">
           <div className="flex items-center gap-2.5">
