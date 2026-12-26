@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "start": "node dist/main.js",
     "seed": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/seed.mjs",
-    "test": "nest build && node scripts/test-clb.mjs",
+    "test": "nest build && node scripts/run-tests.mjs",
     "dev:db": "node scripts/dev-db.mjs"
   },
   "dependencies": {

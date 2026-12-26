@@ -26,10 +26,14 @@ import { AdminController } from "./admin/admin.controller";
 import { ProjectsService } from "./projects/projects.service";
 import { ProjectsController, PublicProjectsController } from "./projects/projects.controller";
 import { CronController, TasksController } from "./projects/tasks.controller";
+import { PeopleService } from "./common/people.service";
+import { EventsService } from "./events/events.service";
+import { EventsController, MyEventsController, PublicEventsController } from "./events/events.controller";
+import { LibraryAdminController, LibraryService, MyLibraryController, PublicLibraryController } from "./library/library.controller";
 
 @Module({
   imports: [MongooseModule.forRoot(env.mongoUri), MongooseModule.forFeature(models)],
-  controllers: [AuthController, FilesController, SitesController, PublicController, ClubsController, ClubsAdminController, RegisterController, MeController, MembersController, RolesController, AdminController, ProjectsController, PublicProjectsController, TasksController, CronController],
-  providers: [RateLimitService, MailService, AuthService, AuthGuard, FilesService, SiteAccessService, RolesService, AuditService, NotificationsService, MembershipService, ProjectsService],
+  controllers: [AuthController, FilesController, SitesController, PublicController, ClubsController, ClubsAdminController, RegisterController, MeController, MembersController, RolesController, AdminController, ProjectsController, PublicProjectsController, TasksController, CronController, EventsController, MyEventsController, PublicEventsController, LibraryAdminController, MyLibraryController, PublicLibraryController],
+  providers: [RateLimitService, MailService, AuthService, AuthGuard, FilesService, SiteAccessService, RolesService, AuditService, NotificationsService, MembershipService, ProjectsService, PeopleService, EventsService, LibraryService],
 })
 export class AppModule {}

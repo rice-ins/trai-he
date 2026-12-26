@@ -6,15 +6,16 @@ import {
   PROJECT_ACTIONS, PROJECT_KINDS, PROJECT_PUBLIC_STATUSES, PROJECT_STATUSES, projectActionsFor, projectSchema, taskActionsFor, taskDisplayStatus, todayVN,
   type ProjectAction, type ProjectInput, type ProjectStatus, type TaskStatus,
 } from "@clb/shared/domain/project";
-import { M, type ApprovalRecord, type Club, type ClubMembership, type Project, type ProjectMember, type RoleAssignment, type Task } from "../db/schemas";
+import { M, type ApprovalRecord, type Club, type Project, type ProjectMember, type Task } from "../db/schemas";
 import { AuthGuard, CurrentUser } from "../auth/auth.guard";
 import type { AuthUser } from "../auth/auth.service";
 import { RolesService } from "../access/roles.service";
 import { AuditService } from "../audit/audit.service";
 import { FilesService } from "../files/files.service";
+import { PeopleService } from "../common/people.service";
 import { NotificationsService } from "../notify/notifications.service";
 import { escapeRegex, oid, parse } from "../common/util";
-import { ProjectsService, type ProjectAccess } from "./projects.service";
+import { ProjectsService } from "./projects.service";
 
 type Filters = { club?: string; status?: string; kind?: string; q?: string; riva?: string; overdue?: string };
 const CLOSED: ProjectStatus[] = ["completed", "rejected", "cancelled"];
@@ -34,21 +35,14 @@ export class ProjectsController {
     private readonly audit: AuditService,
     private readonly files: FilesService,
     private readonly notify: NotificationsService,
+    private readonly people: PeopleService,
     @InjectModel(M.Project) private readonly projects: Model<Project>,
     @InjectModel(M.ProjectMember) private readonly members: Model<ProjectMember>,
     @InjectModel(M.Task) private readonly tasks: Model<Task>,
     @InjectModel(M.Club) private readonly clubs: Model<Club>,
-    @InjectModel(M.ClubMembership) private readonly memberships: Model<ClubMembership>,
-    @InjectModel(M.RoleAssignment) private readonly assignments: Model<RoleAssignment>,
     @InjectModel(M.ApprovalRecord) private readonly records: Model<ApprovalRecord>,
     @InjectModel(M.Counter) private readonly counters: Model<{ _id: string; seq: number }>,
   ) {}
-
-  private async clubNames(ids: Types.ObjectId[]) {
-    const rows = await this.clubs.find({ _id: { $in: ids } }, { name: 1, club_code: 1, slug: 1 }).lean<Club[]>();
-    const map = new Map(rows.map((c) => [String(c._id), { id: String(c._id), name: c.name?.vi ?? "", name_en: c.name?.en ?? "", club_code: c.club_code, slug: c.slug }]));
-    return (id: Types.ObjectId) => map.get(String(id)) ?? { id: String(id), name: "", name_en: "", club_code: "", slug: "" };
-  }
 
   /** CLB người này được tạo dự án: mọi CLB (Ban điều hành) hoặc CLB mình làm chủ nhiệm / phó chủ nhiệm */
   private async creatableClubs(user: AuthUser) {
@@ -76,7 +70,7 @@ export class ProjectsController {
     const rows = await this.projects.find({ $and: and }).sort({ created_at: -1 }).limit(500).lean<Project[]>();
     const [nameOf, clubOf, creatable, counts] = await Promise.all([
       this.service.names(rows.map((r) => r.lead_id)),
-      this.clubNames(rows.map((r) => r.club_id)),
+      this.people.clubs(rows.map((r) => r.club_id)),
       this.creatableClubs(user),
       this.tasks.aggregate<{ _id: Types.ObjectId; total: number; done: number }>([
         { $match: { project_id: { $in: rows.map((r) => r._id) }, status: { $ne: "cancelled" } } },
@@ -104,19 +98,7 @@ export class ProjectsController {
     const all = await this.clubs.find({ status: { $ne: "archived" } }, { name: 1, club_code: 1 }).sort({ sort: 1 }).lean<Club[]>();
     const ref = (c: Club) => ({ id: String(c._id), name: c.name?.vi ?? "", club_code: c.club_code });
     const clubId = club && creatable.some((c) => String(c._id) === club) ? new Types.ObjectId(club) : null;
-    return { clubs: creatable.map(ref), all_clubs: all.map(ref), people: clubId ? await this.candidates([clubId]) : [] };
-  }
-
-  /** Người có thể tham gia dự án: thành viên đang hoạt động, ban chủ nhiệm, cố vấn của các CLB chủ trì / phối hợp */
-  private async candidates(clubIds: Types.ObjectId[]) {
-    const [active, staff] = await Promise.all([
-      this.memberships.distinct("user_id", { club_id: { $in: clubIds }, status: "active" }),
-      this.assignments.find({ scope: "club", scope_id: { $in: clubIds }, role: { $in: ["club_leader", "club_vice", "advisor"] } }, { user_id: 1, role: 1 }).lean(),
-    ]);
-    const nameOf = await this.service.names([...active, ...staff.map((s) => s.user_id)]);
-    const advisors = new Set(staff.filter((s) => s.role === "advisor").map((s) => String(s.user_id)));
-    const ids = [...new Set([...active.map(String), ...staff.map((s) => String(s.user_id))])];
-    return ids.map((id) => ({ ...nameOf(new Types.ObjectId(id))!, advisor: advisors.has(id) })).sort((a, b) => a.name.localeCompare(b.name, "vi"));
+    return { clubs: creatable.map(ref), all_clubs: all.map(ref), people: clubId ? await this.people.ofClubs([clubId]) : [] };
   }
 
   /** Kiểm tra dữ liệu dự án theo quyền của người gọi; trả các trường để ghi */
@@ -126,7 +108,7 @@ export class ProjectsController {
     const club = new Types.ObjectId(d.club_id);
     const partners = [...new Set(d.partner_club_ids)].filter((c) => c !== d.club_id).map((c) => new Types.ObjectId(c));
     if (partners.length && (await this.clubs.countDocuments({ _id: { $in: partners }, status: { $ne: "archived" } })) !== partners.length) throw new BadRequestException("CLB phối hợp không hợp lệ");
-    const people = await this.candidates([club, ...partners]);
+    const people = await this.people.ofClubs([club, ...partners]);
     if (!people.some((x) => x.id === d.lead_id)) throw new BadRequestException("Trưởng dự án phải là thành viên đang hoạt động hoặc ban chủ nhiệm của CLB");
     if (d.advisor_id && !people.some((x) => x.id === d.advisor_id)) throw new BadRequestException("Cố vấn phải thuộc CLB chủ trì hoặc CLB phối hợp");
     return {
@@ -203,7 +185,7 @@ export class ProjectsController {
     ]);
     const [nameOf, clubOf] = await Promise.all([
       this.service.names([p.lead_id, p.advisor_id, ...team.map((t) => t.user_id), ...tasks.flatMap((t) => [t.assignee_id, t.assigner_id]), ...history.map((h) => h.actor_id)]),
-      this.clubNames([p.club_id, ...p.partner_club_ids]),
+      this.people.clubs([p.club_id, ...p.partner_club_ids]),
     ]);
     const status = p.status as ProjectStatus;
     const live = tasks.filter((t) => t.status !== "cancelled");
@@ -265,14 +247,14 @@ export class ProjectsController {
   async candidatesOf(@Param("id") id: string, @CurrentUser() user: AuthUser) {
     const p = await this.manageable(id, user);
     const current = new Set((await this.members.distinct("user_id", { project_id: p._id })).map(String));
-    return (await this.candidates([p.club_id, ...p.partner_club_ids])).map((x) => ({ ...x, in_team: current.has(x.id) }));
+    return (await this.people.ofClubs([p.club_id, ...p.partner_club_ids])).map((x) => ({ ...x, in_team: current.has(x.id) }));
   }
 
   @Post(":id/members")
   async addMember(@Param("id") id: string, @Body() body: { user_id?: string }, @CurrentUser() user: AuthUser) {
     const p = await this.manageable(id, user);
     const target = oid(body?.user_id);
-    if (!(await this.candidates([p.club_id, ...p.partner_club_ids])).some((x) => x.id === String(target))) throw new BadRequestException("Chỉ thêm được thành viên đang hoạt động của CLB chủ trì hoặc CLB phối hợp");
+    if (!(await this.people.ofClubs([p.club_id, ...p.partner_club_ids])).some((x) => x.id === String(target))) throw new BadRequestException("Chỉ thêm được thành viên đang hoạt động của CLB chủ trì hoặc CLB phối hợp");
     const r = await this.members.updateOne({ project_id: p._id, user_id: target }, { $setOnInsert: { role: "member", created_at: new Date() } }, { upsert: true });
     if (r.upsertedCount)
       await this.notify.send([target], {

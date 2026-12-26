@@ -1,28 +1,13 @@
-// Đợt 3: CLB theo chủ nhiệm, dự án, kế hoạch, nhiệm vụ, RIVA xem xét (TC09, TC10), nhắc hạn. Được gọi từ test-clb.mjs.
-export async function testDot3({ call, check, login, db, mk, T, clubList, CRON }) {
+// Đợt 3: CLB theo chủ nhiệm, dự án, kế hoạch, nhiệm vụ, RIVA xem xét (TC09, TC10), nhắc hạn.
+export async function run({ call, check, person, unread, T, clubList, CRON }) {
   const A = clubList[3].id;
   const B = clubList[4].id;
-  const { ObjectId } = await import("mongodb");
-  const id = (s) => new ObjectId(s);
-  let seq = 0;
-  // tạo nhanh 1 tài khoản đã có hồ sơ; clubs = CLB đang hoạt động; roles = [[vai trò, phạm vi, id]]
-  const person = async (email, name, clubs = [], roles = []) => {
-    const uid = await mk(email);
-    await db.collection("member_profiles").insertOne({ user_id: uid, member_code: `LUYT-T-${++seq}`, full_name: name, name_key: name.toLowerCase(), level: "thpt", locale: "vi", created_at: new Date() });
-    for (const c of clubs) {
-      await db.collection("club_memberships").insertOne({ user_id: uid, club_id: id(c), status: "active", created_at: new Date() });
-      await db.collection("role_assignments").insertOne({ user_id: uid, role: "member", scope: "club", scope_id: id(c) });
-    }
-    for (const [role, scope, sid] of roles) await db.collection("role_assignments").insertOne({ user_id: uid, role, scope, scope_id: sid ? id(sid) : null });
-    return { id: String(uid), token: (await login(email)).json.token };
-  };
   const lead = await person("d3-leader@x.vn", "Trần Chủ Nhiệm", [A], [["club_leader", "club", A]]);
   const other = await person("d3-other@x.vn", "Lê Chủ Nhiệm Khác", [B], [["club_leader", "club", B]]);
   const s1 = await person("d3-s1@x.vn", "Nguyễn Văn Một", [A]);
   const s2 = await person("d3-s2@x.vn", "Nguyễn Thị Hai", [A]);
   const out = await person("d3-out@x.vn", "Người Ngoài", [B]);
   const riva = await person("d3-riva@x.vn", "Đại diện RIVA", [], [["riva_rep", "global", null]]);
-  const unread = async (p, type) => (await call(p.token, "GET", "/api/me/notifications?limit=200")).json.filter((n) => n.type === type).length;
 
   const body = (over = {}) => ({
     name_vi: "Tủ sách cộng đồng", name_en: "Community bookshelf", club_id: A, lead_id: s1.id, goals: "Xây 3 tủ sách", content: "Quyên góp và sắp xếp sách",

@@ -1,6 +1,5 @@
 import { BadRequestException, Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException, Param, Patch, Post, Query, Res, UseGuards } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
-import ExcelJS from "exceljs";
 import type { Response } from "express";
 import { Types, type Model } from "mongoose";
 import { LEVEL_LABELS, LEVELS, MEMBERSHIP_ACTIONS, MEMBERSHIP_LABELS, MEMBERSHIP_STATUSES, profileSchema, type MembershipAction } from "@clb/shared/domain/member";
@@ -11,6 +10,7 @@ import { nameKey } from "../auth/register.controller";
 import { RolesService } from "../access/roles.service";
 import { AuditService } from "../audit/audit.service";
 import { FilesService } from "../files/files.service";
+import { sendExcel } from "../common/excel";
 import { escapeRegex, oid, out, parse } from "../common/util";
 import { MembershipService } from "./membership.service";
 
@@ -117,31 +117,19 @@ export class MembersController {
   @Get("export.xlsx")
   async export(@Query() q: Filters, @CurrentUser() user: AuthUser, @Res() res: Response) {
     const { items } = await this.find(user, q, false);
-    const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet("Thành viên");
-    ws.columns = [
-      { header: "Mã thành viên", key: "code", width: 18 }, { header: "Họ và tên", key: "name", width: 28 }, { header: "Email", key: "email", width: 30 },
-      { header: "Số điện thoại", key: "phone", width: 16 }, { header: "Ngày sinh", key: "dob", width: 12 }, { header: "Trường", key: "school", width: 32 },
-      { header: "Cấp học", key: "level", width: 22 }, { header: "Tỉnh/thành phố", key: "province", width: 18 }, { header: "Câu lạc bộ (trạng thái)", key: "clubs", width: 60 },
-      { header: "Tài khoản", key: "account", width: 12 }, { header: "Ngày đăng ký", key: "created", width: 14 },
-    ];
-    ws.getRow(1).font = { bold: true };
-    // ô bắt đầu bằng = + - @ có thể bị Excel hiểu là công thức → thêm dấu nháy để luôn là chữ
-    const safe = (v: unknown) => (/^[=+\-@\t\r]/.test(String(v ?? "")) ? `'${v}` : String(v ?? ""));
-    for (const m of items) {
-      ws.addRow({
-        code: m.member_code, name: safe(m.full_name), email: safe(m.email), phone: safe(m.phone), dob: m.dob, school: safe(m.school),
-        level: LEVEL_LABELS[m.level as keyof typeof LEVEL_LABELS]?.vi ?? m.level, province: m.province,
-        clubs: m.memberships.map((x) => `${x.club} (${MEMBERSHIP_LABELS[x.status as keyof typeof MEMBERSHIP_LABELS]?.vi ?? x.status})`).join("; "),
-        account: m.account_status === "locked" ? "Đã khoá" : "Hoạt động",
-        created: new Date(m.created_at).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }),
-      });
-    }
     await this.audit.write({ actor: user, action: "members.export", detail: `${items.length} dòng — bộ lọc ${JSON.stringify({ q: q.q, club: q.club, level: q.level, status: q.status })}` });
-    res.setHeader("content-type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    res.setHeader("content-disposition", `attachment; filename="thanh-vien-${new Date().toISOString().slice(0, 10)}.xlsx"`);
-    res.setHeader("cache-control", "private, no-store");
-    res.end(Buffer.from(await wb.xlsx.writeBuffer()));
+    await sendExcel(res, `thanh-vien-${new Date().toISOString().slice(0, 10)}.xlsx`, [{
+      name: "Thành viên",
+      columns: [
+        { header: "Mã thành viên", width: 18 }, { header: "Họ và tên", width: 28 }, { header: "Email", width: 30 }, { header: "Số điện thoại", width: 16 }, { header: "Ngày sinh", width: 12 }, { header: "Trường", width: 32 },
+        { header: "Cấp học", width: 22 }, { header: "Tỉnh/thành phố", width: 18 }, { header: "Câu lạc bộ (trạng thái)", width: 60 }, { header: "Tài khoản", width: 12 }, { header: "Ngày đăng ký", width: 14 },
+      ],
+      rows: items.map((m) => [
+        m.member_code, m.full_name, m.email, m.phone, m.dob, m.school, LEVEL_LABELS[m.level as keyof typeof LEVEL_LABELS]?.vi ?? m.level, m.province,
+        m.memberships.map((x) => `${x.club} (${MEMBERSHIP_LABELS[x.status as keyof typeof MEMBERSHIP_LABELS]?.vi ?? x.status})`).join("; "),
+        m.account_status === "locked" ? "Đã khoá" : "Hoạt động", new Date(m.created_at).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }),
+      ]),
+    }]);
   }
 
   /** Hồ sơ 1 thành viên + các CLB + lịch sử tham gia (chỉ phần thuộc phạm vi của người gọi) */

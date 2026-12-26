@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import { Schema, Types, type InferSchemaType } from "mongoose";
 import { ROLES, SCOPES } from "@clb/shared/domain/roles";
 import { INTERESTS, LEVELS, MEMBERSHIP_STATUSES } from "@clb/shared/domain/member";
+import { EVENT_AUDIENCES, EVENT_FORMATS, EVENT_STATUSES, EVENT_TYPES, REGISTRATION_STATUSES } from "@clb/shared/domain/event";
+import { FILE_ACCESS, LIBRARY_KINDS, LOAN_STATUSES, REVIEW_STATUSES, RIGHTS } from "@clb/shared/domain/library";
 import { PRIORITIES, PROJECT_KINDS, PROJECT_STATUSES, RIVA_STATUSES, TASK_STATUSES, VISIBILITIES } from "@clb/shared/domain/project";
 
 /**
@@ -164,6 +166,7 @@ export const ClubSchema = new Schema(
     /** active = đang hoạt động; paused = tạm dừng (ẩn nút đăng ký); archived = ngừng, không hiện công khai */
     status: { type: String, enum: CLUB_STATUSES, default: "active" },
     recruiting: { type: Boolean, default: true }, // đang mở đợt tuyển thành viên
+    manages_library: { type: Boolean, default: false }, // ban chủ nhiệm CLB này quản lý Thư viện mở
     sort: { type: Number, default: 0 },
   },
   both,
@@ -362,6 +365,109 @@ export const TaskUpdateSchema = new Schema(
 );
 TaskUpdateSchema.index({ task_id: 1, created_at: 1 });
 
+// ---------------------------------------------------------------- sự kiện (SRS 3.5)
+export const EventSchema = new Schema(
+  {
+    event_code: { type: String, required: true, unique: true }, // SK-2026-0001
+    name: i18n,
+    type: { type: String, enum: EVENT_TYPES, default: "other" },
+    club_id: { type: ObjectId, required: true },
+    owner_id: { type: ObjectId, required: true }, // người phụ trách
+    project_id: ref,
+    starts_at: { type: Date, required: true },
+    ends_at: { type: Date, required: true },
+    register_deadline: { type: Date, default: null }, // null = tới lúc bắt đầu
+    format: { type: String, enum: EVENT_FORMATS, default: "offline" },
+    location: str,
+    meeting_url: str, // chỉ người đã được xác nhận mới thấy
+    capacity: { type: Number, default: 0, min: 0 }, // 0 = không giới hạn
+    /** số chỗ đang giữ (chờ duyệt + đã xác nhận). Chỉ tăng / giảm bằng lệnh nguyên tử ở EventsService → không vượt sức chứa (TC11) */
+    taken: { type: Number, default: 0 },
+    audience: { type: String, enum: EVENT_AUDIENCES, default: "members" },
+    needs_approval: { type: Boolean, default: false },
+    registration_open: { type: Boolean, default: true },
+    content: i18n,
+    banner: str,
+    status: { type: String, enum: EVENT_STATUSES, default: "draft" },
+    last_comment: str,
+    /** tổng kết của ban tổ chức khi kết thúc */
+    summary: str,
+    reminded: { type: Boolean, default: false }, // đã nhắc trước ngày diễn ra
+    created_by: ref,
+  },
+  both,
+);
+EventSchema.index({ status: 1, starts_at: 1 });
+EventSchema.index({ club_id: 1, starts_at: -1 });
+
+/** 1 dòng = 1 người đăng ký 1 sự kiện (thành viên có user_id; khách có guest). Kèm luôn điểm danh và khảo sát */
+export const EventRegistrationSchema = new Schema(
+  {
+    event_id: { type: ObjectId, required: true },
+    /** "u:<user id>" hoặc "g:<email>" → mỗi người chỉ có 1 dòng trong 1 sự kiện */
+    who: { type: String, required: true },
+    user_id: ref,
+    guest: { type: { _id: false, full_name: str, email: str, phone: str }, default: null },
+    status: { type: String, enum: REGISTRATION_STATUSES, default: "confirmed" },
+    comment: str,
+    attended_at: { type: Date, default: null },
+    checkin_method: { type: String, enum: ["", "qr", "manual"], default: "" },
+    checked_by: ref,
+    survey: { type: { _id: false, rating: Number, comment: str, at: Date }, default: null },
+  },
+  both,
+);
+EventRegistrationSchema.index({ event_id: 1, who: 1 }, { unique: true });
+EventRegistrationSchema.index({ user_id: 1, created_at: -1 });
+
+// ---------------------------------------------------------------- thư viện mở (SRS 3.6)
+export const LibraryCategorySchema = new Schema({ name: i18n, sort: { type: Number, default: 0 } }, created);
+
+export const LibraryItemSchema = new Schema(
+  {
+    kind: { type: String, enum: LIBRARY_KINDS, default: "book" },
+    title: { type: String, required: true },
+    authors: { type: [String], default: [] },
+    /** tên + tác giả + chủ đề viết thường không dấu để tìm kiếm */
+    search_key: str,
+    category_id: ref,
+    topics: { type: [String], default: [] },
+    language: { type: String, default: "vi" },
+    publisher: str,
+    year: { type: Number, default: null },
+    intro: i18n, // bài giới thiệu sách
+    cover: str,
+    copies_total: { type: Number, default: 0 },
+    /** số bản đang được giữ (chờ nhận + đang mượn) — tăng / giảm bằng lệnh nguyên tử */
+    copies_out: { type: Number, default: 0 },
+    rights: { type: String, enum: RIGHTS, default: "none" },
+    rights_note: str,
+    file_access: { type: String, enum: FILE_ACCESS, default: "members" },
+    file: { type: { _id: false, file_id: str, name: str }, default: null },
+    published: { type: Boolean, default: true },
+    archived_at: { type: Date, default: null },
+    created_by: ref,
+  },
+  both,
+);
+LibraryItemSchema.index({ published: 1, archived_at: 1, created_at: -1 });
+
+export const BookReviewSchema = new Schema(
+  { item_id: { type: ObjectId, required: true }, user_id: { type: ObjectId, required: true }, rating: { type: Number, required: true, min: 1, max: 5 }, body: str, status: { type: String, enum: REVIEW_STATUSES, default: "pending" }, decided_by: ref },
+  both,
+);
+BookReviewSchema.index({ item_id: 1, user_id: 1 }, { unique: true });
+BookReviewSchema.index({ status: 1, created_at: -1 });
+
+export const BookLoanSchema = new Schema(
+  { item_id: { type: ObjectId, required: true }, user_id: { type: ObjectId, required: true }, status: { type: String, enum: LOAN_STATUSES, default: "requested" }, due_date: day, borrowed_at: { type: Date, default: null }, returned_at: { type: Date, default: null }, comment: str, decided_by: ref, reminded_on: str },
+  both,
+);
+BookLoanSchema.index({ status: 1, due_date: 1 });
+BookLoanSchema.index({ user_id: 1, created_at: -1 });
+/** mỗi người chỉ có 1 lượt mượn đang mở cho 1 cuốn */
+BookLoanSchema.index({ item_id: 1, user_id: 1 }, { unique: true, partialFilterExpression: { status: { $in: ["requested", "borrowed"] } } });
+
 // ---------------------------------------------------------------- đăng ký model
 export const M = {
   User: "User",
@@ -385,6 +491,12 @@ export const M = {
   ProjectMember: "ProjectMember",
   Task: "Task",
   TaskUpdate: "TaskUpdate",
+  Event: "Event",
+  EventRegistration: "EventRegistration",
+  LibraryCategory: "LibraryCategory",
+  LibraryItem: "LibraryItem",
+  BookReview: "BookReview",
+  BookLoan: "BookLoan",
 } as const;
 
 export const models = [
@@ -409,6 +521,12 @@ export const models = [
   { name: M.ProjectMember, schema: ProjectMemberSchema, collection: "project_members" },
   { name: M.Task, schema: TaskSchema, collection: "tasks" },
   { name: M.TaskUpdate, schema: TaskUpdateSchema, collection: "task_updates" },
+  { name: M.Event, schema: EventSchema, collection: "events" },
+  { name: M.EventRegistration, schema: EventRegistrationSchema, collection: "event_registrations" },
+  { name: M.LibraryCategory, schema: LibraryCategorySchema, collection: "library_categories" },
+  { name: M.LibraryItem, schema: LibraryItemSchema, collection: "library_items" },
+  { name: M.BookReview, schema: BookReviewSchema, collection: "book_reviews" },
+  { name: M.BookLoan, schema: BookLoanSchema, collection: "book_loans" },
 ];
 
 export type User = InferSchemaType<typeof UserSchema>;
@@ -425,3 +543,10 @@ export type Project = InferSchemaType<typeof ProjectSchema> & { _id: Types.Objec
 export type ProjectMember = InferSchemaType<typeof ProjectMemberSchema> & { _id: Types.ObjectId };
 export type Task = InferSchemaType<typeof TaskSchema> & { _id: Types.ObjectId; created_at: Date; updated_at: Date };
 export type TaskUpdate = InferSchemaType<typeof TaskUpdateSchema> & { _id: Types.ObjectId; created_at: Date };
+type Doc = { _id: Types.ObjectId; created_at: Date; updated_at: Date };
+export type ClubEvent = InferSchemaType<typeof EventSchema> & Doc;
+export type EventRegistration = InferSchemaType<typeof EventRegistrationSchema> & Doc;
+export type LibraryCategory = InferSchemaType<typeof LibraryCategorySchema> & Doc;
+export type LibraryItem = InferSchemaType<typeof LibraryItemSchema> & Doc;
+export type BookReview = InferSchemaType<typeof BookReviewSchema> & Doc;
+export type BookLoan = InferSchemaType<typeof BookLoanSchema> & Doc;

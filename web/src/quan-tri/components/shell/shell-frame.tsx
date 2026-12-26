@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BadgeCheck, ChevronDown, ExternalLink, FolderKanban, Globe, History, House, ListChecks, LogOut, Menu, Shapes, ShieldCheck, Users, X, type LucideIcon } from "lucide-react";
+import { BadgeCheck, CalendarDays, LibraryBig, ChevronDown, ExternalLink, FolderKanban, Globe, History, House, ListChecks, LogOut, Menu, Shapes, ShieldCheck, Users, X, type LucideIcon } from "lucide-react";
 import type { IconName, NavItem, ShellNav, SiteNav } from "@/quan-tri/lib/shell-nav";
 import { cn } from "@/quan-tri/lib/cn";
 import { Logo } from "@/quan-tri/components/ui/logo";
 
-const icons: Record<IconName, LucideIcon> = { home: House, globe: Globe, clubs: Shapes, members: Users, roles: ShieldCheck, history: History, projects: FolderKanban, tasks: ListChecks, riva: BadgeCheck };
+const icons: Record<IconName, LucideIcon> = { home: House, globe: Globe, clubs: Shapes, members: Users, roles: ShieldCheck, history: History, projects: FolderKanban, tasks: ListChecks, riva: BadgeCheck, events: CalendarDays, library: LibraryBig };
 
 const isActive = (path: string, i: NavItem) => (i.exact ? path === i.href : path === i.href || path.startsWith(`${i.href}/`));
 

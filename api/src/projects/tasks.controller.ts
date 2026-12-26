@@ -10,6 +10,8 @@ import type { AuthUser } from "../auth/auth.service";
 import { FilesService } from "../files/files.service";
 import { NotificationsService } from "../notify/notifications.service";
 import { dmy, oid, parse } from "../common/util";
+import { EventsService } from "../events/events.service";
+import { LibraryService } from "../library/library.controller";
 import { ProjectsService } from "./projects.service";
 import { isOverdue } from "./projects.controller";
 
@@ -185,12 +187,14 @@ export class TasksController {
 
 /**
  * Lời gọi định kỳ (backend không tự hẹn giờ): dịch vụ bên ngoài gọi mỗi ngày kèm khoá bí mật.
- * Nhắc người thực hiện các nhiệm vụ còn ≤ 2 ngày là tới hạn hoặc đã quá hạn; mỗi nhiệm vụ mỗi ngày nhắc 1 lần.
+ * Nhắc nhiệm vụ còn ≤ 2 ngày là tới hạn hoặc đã quá hạn (mỗi ngày 1 lần), sự kiện sắp diễn ra (1 lần), sách mượn sắp / quá hạn trả.
  */
 @Controller("api/cron")
 export class CronController {
   constructor(
     private readonly notify: NotificationsService,
+    private readonly events: EventsService,
+    private readonly library: LibraryService,
     @InjectModel(M.Task) private readonly tasks: Model<Task>,
   ) {}
 
@@ -210,6 +214,7 @@ export class CronController {
       });
       await this.tasks.updateOne({ _id: t._id }, { reminded_on: today });
     }
-    return { ok: true, reminded: rows.length };
+    const [events, loans] = [await this.events.remind(), await this.library.remind()];
+    return { ok: true, reminded: rows.length, events, loans };
   }
 }

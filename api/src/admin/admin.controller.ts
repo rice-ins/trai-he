@@ -2,7 +2,8 @@ import { Controller, ForbiddenException, Get, Query, UseGuards } from "@nestjs/c
 import { InjectModel } from "@nestjs/mongoose";
 import { Types, type Model } from "mongoose";
 import { todayVN } from "@clb/shared/domain/project";
-import { M, type AuditLog, type Club, type ClubMembership, type MemberProfile, type Project } from "../db/schemas";
+import { M, type AuditLog, type Club, type ClubEvent, type ClubMembership, type MemberProfile, type Project } from "../db/schemas";
+import { EventsService } from "../events/events.service";
 import { ProjectsService } from "../projects/projects.service";
 import { AuthGuard, CurrentUser } from "../auth/auth.guard";
 import type { AuthUser } from "../auth/auth.service";
@@ -20,8 +21,17 @@ export class AdminController {
     @InjectModel(M.Club) private readonly clubs: Model<Club>,
     @InjectModel(M.AuditLog) private readonly logs: Model<AuditLog>,
     @InjectModel(M.Project) private readonly projects: Model<Project>,
+    @InjectModel(M.Event) private readonly events: Model<ClubEvent>,
     private readonly projectsService: ProjectsService,
+    private readonly eventsService: EventsService,
   ) {}
+
+  private async eventStats(user: AuthUser) {
+    const scope = await this.eventsService.scopeFilter(user);
+    const count = (f: Record<string, unknown>) => this.events.countDocuments({ $and: [scope, f] });
+    const [upcoming, pending] = await Promise.all([count({ status: { $in: ["approved", "ongoing"] }, ends_at: { $gte: new Date() } }), count({ status: "pending" })]);
+    return { upcoming, pending };
+  }
 
   /** Số liệu dự án trong phạm vi người gọi được xem (dùng cho cả người chỉ có vai trò RIVA / trưởng dự án / cố vấn) */
   private async projectStats(user: AuthUser) {
@@ -44,13 +54,14 @@ export class AdminController {
   @Get("dashboard")
   async dashboard(@CurrentUser() user: AuthUser) {
     const managed = await this.roles.managedClubs(user.id);
-    const projects = await this.projectStats(user);
+    const [projects, events] = await Promise.all([this.projectStats(user), this.eventStats(user)]);
     if (managed !== "all" && managed.length === 0) {
       // không quản lý thành viên nhưng có việc ở khu quản trị (RIVA, cố vấn, trưởng dự án) → chỉ có phần dự án
       const r = await this.roles.of(user.id);
       const lead = await this.projects.exists({ lead_id: new Types.ObjectId(user.id) });
-      if (!r.riva && !r.advised.length && !lead) throw new ForbiddenException("Bạn không có quyền làm việc này");
-      return { all: false, members: false, total_members: 0, active_members: 0, new_members: 0, pending: 0, by_club: [], projects };
+      const owner = await this.events.exists({ owner_id: new Types.ObjectId(user.id) });
+      if (!r.riva && !r.advised.length && !lead && !owner) throw new ForbiddenException("Bạn không có quyền làm việc này");
+      return { all: false, members: false, total_members: 0, active_members: 0, new_members: 0, pending: 0, by_club: [], projects, events };
     }
     const scope = managed === "all" ? {} : { club_id: { $in: managed } };
     const since = new Date(Date.now() - 30 * 86400_000);
@@ -68,6 +79,7 @@ export class AdminController {
       all: managed === "all",
       members: true,
       projects,
+      events,
       total_members: managed === "all" ? await this.profiles.countDocuments({ member_code: { $type: "string" } }) : activeUsers.length,
       active_members: activeUsers.length,
       new_members: newUsers,

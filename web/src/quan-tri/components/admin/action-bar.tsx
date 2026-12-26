@@ -87,7 +87,7 @@ export function MiniAction({ label, run, confirm: ask }: { label: string; run: (
 }
 
 /** Tải 1 tệp lên API (qua đường chuyển tiếp của Next, kèm cookie đăng nhập) rồi làm mới trang */
-export function UploadButton({ url, label = "Tải tệp lên", hint = "Ảnh, PDF, Word, Excel, PowerPoint, MP4 — tối đa 20 MB" }: { url: string; label?: string; hint?: string }) {
+export function UploadButton({ url, accept, label = "Tải tệp lên", hint = "Ảnh, PDF, Word, Excel, PowerPoint, MP4 — tối đa 20 MB" }: { url: string; accept?: string; label?: string; hint?: string }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
@@ -97,6 +97,7 @@ export function UploadButton({ url, label = "Tải tệp lên", hint = "Ảnh, P
         {pending ? "Đang tải…" : label}
         <input
           type="file"
+          accept={accept}
           className="sr-only"
           disabled={pending}
           onChange={(e) => {
